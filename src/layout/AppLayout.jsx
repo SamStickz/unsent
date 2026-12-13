@@ -1,320 +1,84 @@
-import { useState } from "react";
-import { Outlet, NavLink } from "react-router-dom";
+import { useMobileKeyboard } from "../lib/useMobileKeyboard";
+import Brand from "../components/Brand";
+import { useEffect, useRef, useState } from "react";
+import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { selectionFeedback } from "../lib/native";
 import { useLang } from "../lib/LangContext";
 import { LANGUAGES } from "../lib/lang";
+import Icon from "../components/Icon";
+import NavIcon from "../components/NavIcon";
+import ThemeToggle from "../components/ThemeToggle";
 import LogoutButton from "../components/LogoutButton";
+import "../styles/social.css";
+
+const baseTabs = [
+  { to: "/app/home", label: "Home", icon: "home" },
+  { to: "/app/void", label: "The Void", icon: "feed" },
+  { to: "/app", label: "Letters", icon: "write", end: true },
+  { to: "/app/entries", label: "Keep", icon: "keep" },
+  { to: "/app/profile", label: "Profile", icon: "profile" },
+];
 
 export default function AppLayout() {
+  useMobileKeyboard();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [location.pathname]);
+  const tabs = baseTabs.map(tab => ({ ...tab, end: true }));
   const { lang, chooseLang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
-
+  const drawer = useRef(null);
+  const trigger = useRef(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const menuTrigger = trigger.current;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    drawer.current?.focus();
+    const onKey = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Tab") {
+        const items = drawer.current.querySelectorAll('a, button, select');
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === drawer.current)) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault(); first.focus();
+        }
+      }
+    };
+    const onBack = event => { event.preventDefault(); setMenuOpen(false); };
+    window.addEventListener("unsent:back", onBack);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("unsent:back", onBack);
+      document.removeEventListener("keydown", onKey);
+      menuTrigger?.focus();
+    };
+  }, [menuOpen]);
   return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@200;300;400&display=swap');
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background-color: #111214; }
-
-        .app-root {
-          min-height: 100vh;
-          background-color: #111214;
-          font-family: 'Inter', sans-serif;
-        }
-
-        .app-header {
-          position: sticky;
-          top: 0;
-          z-index: 50;
-          background: rgba(17,18,20,0.97);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
-          border-bottom: 1px solid #2a2d34;
-          padding: 0 2rem;
-        }
-
-        .app-header-inner {
-          max-width: 640px;
-          margin: 0 auto;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 1rem 0;
-        }
-
-        .app-brand {
-          font-family: 'IM Fell English', serif;
-          font-weight: 400;
-          font-size: 1.05rem;
-          color: #8a8f9a;
-          letter-spacing: 0.06em;
-          text-decoration: none;
-          transition: color 0.3s ease;
-        }
-        .app-brand:hover { color: #b0b5c0; }
-
-        .app-nav {
-          display: flex;
-          align-items: center;
-          gap: 2rem;
-        }
-
-        .app-nav-link {
-          font-family: 'Inter', sans-serif;
-          font-size: 0.62rem;
-          font-weight: 300;
-          letter-spacing: 0.2em;
-          text-transform: lowercase;
-          color: #5a5f6a;
-          text-decoration: none;
-          transition: color 0.3s ease;
-          position: relative;
-          padding-bottom: 2px;
-        }
-        .app-nav-link::after {
-          content: '';
-          position: absolute;
-          bottom: -1px; left: 0;
-          width: 0%;
-          height: 1px;
-          background: #8a8f9a;
-          transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .app-nav-link:hover { color: #8a8f9a; }
-        .app-nav-link.active { color: #b0b5c0; }
-        .app-nav-link.active::after,
-        .app-nav-link:hover::after { width: 100%; }
-
-        .hamburger {
-          display: none;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          gap: 5px;
-          background: none;
-          border: none;
-          cursor: pointer;
-          width: 44px;
-          height: 44px;
-          padding: 0;
-          -webkit-tap-highlight-color: transparent;
-          touch-action: manipulation;
-        }
-
-        .hamburger span {
-          display: block;
-          width: 22px;
-          height: 1.5px;
-          background: #8a8f9a;
-          transition: all 0.3s ease;
-          transform-origin: center;
-        }
-        .hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
-        .hamburger.open span:nth-child(2) { opacity: 0; }
-        .hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
-
-        .hamburger-fixed {
-          position: fixed;
-          top: 0.75rem;
-          right: 1.5rem;
-          z-index: 101;
-        }
-
-        .mobile-drawer {
-          display: none;
-          position: fixed;
-          inset: 0;
-          background: #0f1012;
-          z-index: 100;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
-          gap: 3rem;
-          animation: drawerFade 0.3s ease both;
-          padding-top: env(safe-area-inset-top);
-          padding-bottom: env(safe-area-inset-bottom);
-        }
-        .mobile-drawer.open { display: flex; }
-
-        @keyframes drawerFade {
-          from { opacity: 0; }
-          to   { opacity: 1; }
-        }
-
-        .mobile-nav-link {
-          font-family: 'IM Fell English', serif;
-          font-weight: 400;
-          font-size: 2.4rem;
-          letter-spacing: 0.06em;
-          color: #5a5f6a;
-          text-decoration: none;
-          transition: color 0.3s ease;
-          padding: 0.5rem 0;
-          -webkit-tap-highlight-color: transparent;
-        }
-        .mobile-nav-link:hover,
-        .mobile-nav-link.active { color: #b0b5c0; }
-
-        .mobile-lang {
-          display: flex;
-          gap: 1.4rem;
-        }
-        .mobile-lang button {
-          background: none;
-          border: none;
-          cursor: pointer;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.62rem;
-          font-weight: 300;
-          letter-spacing: 0.18em;
-          text-transform: lowercase;
-          padding: 0.5rem;
-          transition: color 0.3s ease;
-          -webkit-tap-highlight-color: transparent;
-        }
-
-        .app-main {
-          width: 100%;
-          max-width: 640px;
-          margin: 0 auto;
-          padding: 0 2rem;
-          animation: pageFade 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-        @keyframes pageFade {
-          from { opacity: 0; transform: translateY(8px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-
-        @media (max-width: 600px) {
-          .app-nav { display: none; }
-          .hamburger { display: flex; }
-        }
-      `}</style>
-
-      <div className="app-root">
-        <header className="app-header">
-          <div className="app-header-inner">
-            <NavLink to="/app" className="app-brand" onClick={closeMenu}>
-              unsent
-            </NavLink>
-
-            <nav className="app-nav">
-              <NavLink
-                to="/app"
-                end
-                className={({ isActive }) =>
-                  `app-nav-link ${isActive ? "active" : ""}`
-                }
-              >
-                write
-              </NavLink>
-              <NavLink
-                to="/app/entries"
-                className={({ isActive }) =>
-                  `app-nav-link ${isActive ? "active" : ""}`
-                }
-              >
-                kept
-              </NavLink>
-              <NavLink
-                to="/app/void"
-                className={({ isActive }) =>
-                  `app-nav-link ${isActive ? "active" : ""}`
-                }
-              >
-                void
-              </NavLink>
-              <div
-                style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}
-              >
-                {Object.keys(LANGUAGES).map((code) => (
-                  <button
-                    key={code}
-                    onClick={() => chooseLang(code)}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      fontFamily: "'Inter', sans-serif",
-                      fontSize: "0.56rem",
-                      fontWeight: 300,
-                      letterSpacing: "0.16em",
-                      textTransform: "lowercase",
-                      color: lang === code ? "#b0b5c0" : "#3a3d44",
-                      padding: 0,
-                      transition: "color 0.3s ease",
-                    }}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
-              <LogoutButton />
-            </nav>
-
-            <button
-              className={`hamburger ${menuOpen ? "open hamburger-fixed" : ""}`}
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label="menu"
-            >
-              <span />
-              <span />
-              <span />
-            </button>
-          </div>
-        </header>
-
-        <div className={`mobile-drawer ${menuOpen ? "open" : ""}`}>
-          <NavLink
-            to="/app"
-            end
-            className={({ isActive }) =>
-              `mobile-nav-link ${isActive ? "active" : ""}`
-            }
-            onClick={closeMenu}
-          >
-            write
-          </NavLink>
-          <NavLink
-            to="/app/entries"
-            className={({ isActive }) =>
-              `mobile-nav-link ${isActive ? "active" : ""}`
-            }
-            onClick={closeMenu}
-          >
-            kept
-          </NavLink>
-          <NavLink
-            to="/app/void"
-            className={({ isActive }) =>
-              `mobile-nav-link ${isActive ? "active" : ""}`
-            }
-            onClick={closeMenu}
-          >
-            void
-          </NavLink>
-          <div className="mobile-lang">
-            {Object.keys(LANGUAGES).map((code) => (
-              <button
-                key={code}
-                onClick={() => {
-                  chooseLang(code);
-                  closeMenu();
-                }}
-                style={{ color: lang === code ? "#b0b5c0" : "#5a5f6a" }}
-              >
-                {code}
-              </button>
-            ))}
-          </div>
+    <div className="app-root">
+      <header className="app-header" inert={menuOpen}><div className="app-header-inner"><div className="header-leading">
+        <button ref={trigger} className="icon-button menu-trigger" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="app-drawer"><Icon name="menu" size={22} /></button>
+        <NavLink to="/app/home" className="app-brand" aria-label="Unsent home"><Brand /></NavLink>
+      </div><form className="header-search" onSubmit={event => { event.preventDefault(); const query = new FormData(event.currentTarget).get("q").trim(); navigate(`/app/void${query ? `?q=${encodeURIComponent(query)}` : ""}`); }}><Icon name="search" size={17} /><label className="sr-only" htmlFor="global-search">Search The Void</label><input id="global-search" name="q" key={location.search} defaultValue={new URLSearchParams(location.search).get("q") || ""} placeholder="Find a familiar feeling" type="search" /></form><div className="header-actions"><NavLink className="header-create" aria-label="Post to The Void" to="/app/void?compose=1" onClick={() => { if (location.pathname === "/app/void") window.dispatchEvent(new Event("unsent:compose")); }}><Icon name="plus" size={17} /><span>Post to The Void</span></NavLink><ThemeToggle /><NavLink className="header-profile" to="/app/profile" aria-label="Your profile"><NavIcon name="profile" /></NavLink></div></div></header>
+      <nav className="desktop-rail" aria-label="Desktop navigation" inert={menuOpen}><span className="rail-label">COMMUNITY</span>{tabs.slice(0, 2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label}</span></NavLink>)}<span className="rail-label rail-personal">JUST FOR YOU</span>{tabs.slice(2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label === "Keep" ? "Keep for Future" : tab.label}</span></NavLink>)}<div className="rail-note"><Icon name="lock" size={18} /><p>Some words are<br />only for you.</p><NavLink to="/app">Write a letter <Icon name="arrow" size={13} /></NavLink></div></nav>
+      <main className="app-main" inert={menuOpen}><Outlet /></main>
+      <nav className="bottom-tabs" aria-label="Main navigation" inert={menuOpen}>
+        {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback} className={({ isActive }) => `bottom-tab ${tab.icon === "write" ? "write-tab" : ""} ${isActive ? "active" : ""}`}><span className="tab-icon"><NavIcon name={tab.icon} /></span>{tab.label}</NavLink>)}
+      </nav>
+      {menuOpen && <div className="drawer-layer">
+        <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />
+        <aside id="app-drawer" className="side-drawer" role="dialog" aria-modal="true" aria-label="Unsent menu" tabIndex={-1} ref={drawer}>
+          <div className="drawer-heading"><span className="drawer-brand"><Brand /></span><button className="icon-button" onClick={() => setMenuOpen(false)} aria-label="Close menu"><Icon name="close" /></button></div>
+          <p className="drawer-note">For everything you never sent.<br />And everything you’re still holding.</p>
+          <nav aria-label="Explore Unsent">{tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={() => setMenuOpen(false)}><span className="tab-icon"><NavIcon name={tab.icon} /></span>{tab.label}</NavLink>)}</nav>
+          <div className="drawer-settings"><label htmlFor="app-language">Your language</label><select id="app-language" value={lang} onChange={e => chooseLang(e.target.value)}>{Object.entries(LANGUAGES).map(([code, value]) => <option key={code} value={code}>{value.native}</option>)}</select></div>
+          <p className="drawer-privacy">Letters and Keep are private. Use Post to The Void to share under your generated alias.</p>
           <LogoutButton />
-        </div>
-
-        <main className="app-main">
-          <Outlet />
-        </main>
-      </div>
-    </>
+        </aside>
+      </div>}
+    </div>
   );
 }

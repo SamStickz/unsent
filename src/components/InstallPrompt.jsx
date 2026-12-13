@@ -50,19 +50,19 @@ export default function InstallPrompt() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@200;300&display=swap');
-        .install-prompt { position: fixed; bottom: 0; left: 0; right: 0; background: #111214; border-top: 1px solid #2a2d34; padding: 1.2rem 1.6rem 2rem; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: 1rem; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+        .install-prompt { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--border); padding: 1.2rem 1.6rem 2rem; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: 1rem; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
         @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .install-prompt-left { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; }
-        .install-prompt-title { font-family: 'Inter', sans-serif; font-size: 0.6rem; font-weight: 300; letter-spacing: 0.18em; text-transform: lowercase; color: #6a6f7a; }
-        .install-prompt-sub { font-family: 'IM Fell English', serif; font-style: italic; font-weight: 400; font-size: 0.88rem; color: #5a5f6a; letter-spacing: 0.04em; line-height: 1.5; }
-        .install-ios-steps { font-family: 'Inter', sans-serif; font-size: 0.56rem; font-weight: 200; letter-spacing: 0.14em; color: #5a5f6a; line-height: 1.8; margin-top: 0.2rem; }
-        .install-ios-steps strong { color: #8a8f9a; font-weight: 300; }
+        .install-prompt-title { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); }
+        .install-prompt-sub { font-family: var(--font); font-style: italic; font-weight: 400; font-size: 0.88rem; color: var(--muted); letter-spacing: 0.04em; line-height: 1.5; }
+        .install-ios-steps { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; color: var(--muted); line-height: 1.8; margin-top: 0.2rem; }
+        .install-ios-steps strong { color: var(--ink); font-weight: 400; }
         .install-prompt-actions { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
-        .install-btn { background: transparent; border: 1px solid #2a2d34; color: #6a6f7a; font-family: 'Inter', sans-serif; font-size: 0.56rem; font-weight: 300; letter-spacing: 0.22em; text-transform: lowercase; padding: 0.55rem 1.2rem; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
-        .install-btn:hover { border-color: #6a6f7a; color: #b0b5c0; }
-        .install-dismiss { background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 0.54rem; font-weight: 200; letter-spacing: 0.18em; text-transform: lowercase; color: #3a3d44; padding: 0; transition: color 0.3s ease; white-space: nowrap; }
-        .install-dismiss:hover { color: #6a6f7a; }
+        .install-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; padding: 0.55rem 1.2rem; cursor: pointer; transition: all 0.3s ease; white-space: nowrap; }
+        .install-btn:hover { border-color: var(--muted); color: var(--ink); }
+        .install-dismiss { background: none; border: none; cursor: pointer; font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); padding: 0; transition: color 0.3s ease; white-space: nowrap; }
+        .install-dismiss:hover { color: var(--muted); }
       `}</style>
       <div className="install-prompt">
         <div className="install-prompt-left">

@@ -9,11 +9,15 @@ import Login from "../auth/Login";
 import Signup from "../auth/Signup";
 import ForgotPassword from "../auth/ForgotPassword";
 import ResetPassword from "../auth/ResetPassword";
+import AppHome from "../pages/AppHome";
+import PostCollection from "../pages/PostCollection";
+import Profile from "../pages/Profile";
 import Dashboard from "../pages/Dashboard";
 import TheVoid from "../pages/TheVoid";
 import EntryList from "../entries/EntryList";
 
 const router = createBrowserRouter([
+  { path: "/preview/*", element: <Navigate to="/app/home" replace /> },
   {
     path: "/",
     element: <Home />,
@@ -34,6 +38,10 @@ const router = createBrowserRouter([
       </RequireAuth>
     ),
     children: [
+      { path: "/app/home", element: <AppHome /> },
+      { path: "/app/profile", element: <Profile /> },
+      { path: "/app/saved", element: <PostCollection key="saved" /> },
+      { path: "/app/posts", element: <PostCollection key="own" own /> },
       { path: "/app", element: <Dashboard /> },
       { path: "/app/entries", element: <EntryList /> },
       { path: "/app/void", element: <TheVoid /> },

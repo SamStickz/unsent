@@ -1,16 +1,70 @@
-# React + Vite
+# Unsent
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite website and Capacitor 8 Android/iOS projects.
 
-Currently, two official plugins are available:
+## Run the UI
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```sh
+npm install
+npm run dev
+```
 
-## React Compiler
+Open the URL Vite prints. `/` is onboarding and leads to sign-in. All app pages
+under `/app/*` require a Supabase session, including Home, The Void and Profile.
+There is no public preview: old `/preview/*` links redirect into the protected app.
+Mock posts never go to Supabase. Private Write and Keep still use existing Supabase code.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The preview feed contains fictional posts and generated aliases. Search, mood
+filters, Latest/Most felt ordering, reactions, mock reply threads, and creating preview posts work
+in memory. Refresh resets posts, replies, and reactions; the preview alias lasts for the
+browser session. Replace `src/lib/mockFeed.js` with a real feed repository when
+building the backend. No federation is implemented.
 
-## Expanding the ESLint configuration
+## Native mobile projects
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `android/`: Android Studio/Gradle project.
+- `ios/App/App.xcodeproj`: Xcode project with Swift Package Manager dependencies.
+- `capacitor.config.json`: app ID `com.samstickz.unsent`, bundled assets in `dist`.
+- `src/lib/native.js`: platform detection, optional haptics, keyboard visibility,
+  Android Back handling. Platform CSS lives in `src/styles/theme.css`.
+
+Use Node 22+, the Android Studio/SDK and Java versions required by Capacitor 8
+for Android. iOS compilation requires a Mac with Xcode. See the
+[Capacitor 8 setup guide](https://capacitorjs.com/docs/v8/getting-started/environment-setup).
+The generated projects are development scaffolds, not signed store releases.
+App icons, signing, store metadata, and device QA remain release work.
+
+```sh
+npm run native:sync
+npm run android:open
+npm run android:run
+# On macOS:
+npm run ios:open
+npm run ios:run
+```
+
+`native:sync` builds in native mode and syncs both projects. Native mode disables
+PWA service-worker generation so bundled mobile assets are not replaced by a
+website offline cache. `npm run build` still builds the website/PWA.
+
+During local development, `/app/home?platform=ios` and
+`/app/home?platform=android` preview platform styling. They do not emulate a
+phone or run native APIs; actual builds always use Capacitor's detected platform.
+
+## Validation
+
+```sh
+npm run build
+npm run build:native
+```
+
+Native projects were generated and synced on Windows. APK/IPA compilation and
+real-device behavior need the platform toolchains; a web build is not a signed
+native binary. The current private-writing backend and payment flows have not
+been migrated as part of the UI work.
+
+### Profile, bookmarks, and drafts
+
+Profile links to your own Void posts and saved community posts. Bookmarks are separate from private Letters/Keep. Saves, hides, mutes, and demo reports are in-memory UI state and reset on reload; reports do not reach a moderation service. Hidden posts and muted aliases can be restored from Profile.
+
+Unfinished letters (including recipient, mood, and capsule settings) and Void posts survive app navigation in memory. They clear on reload or sign-out and are never stored on disk by the draft feature. The UI currently has no writing limits or upgrade prompts. All new collection routes remain behind the existing authentication guard.

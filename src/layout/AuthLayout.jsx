@@ -1,3 +1,4 @@
+import ThemeToggle from "../components/ThemeToggle";
 import { Outlet } from "react-router-dom";
 
 export default function AuthLayout() {
@@ -7,13 +8,14 @@ export default function AuthLayout() {
         * { box-sizing: border-box; margin: 0; padding: 0; }
         .auth-root {
           min-height: 100vh;
-          background-color: #111214;
+          background-color: var(--bg);
           display: flex;
           align-items: center;
           justify-content: center;
         }
       `}</style>
       <div className="auth-root">
+        <div className="auth-theme"><ThemeToggle /></div>
         <Outlet />
       </div>
     </>

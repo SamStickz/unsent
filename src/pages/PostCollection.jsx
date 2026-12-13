@@ -1,0 +1,36 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { mockFeed } from "../lib/mockFeed";
+import { usePostPreferences } from "../lib/postPreferences";
+import PostCard from "../components/PostCard";
+import Icon from "../components/Icon";
+
+export default function PostCollection({ own = false }) {
+  const preferences = usePostPreferences();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [thread, setThread] = useState(null);
+  const [reacting, setReacting] = useState(new Set());
+  useEffect(() => {
+    let active = true;
+    mockFeed.load().then(result => { if (active) setData(result); }).catch(() => { if (active) setError("Couldn’t load your posts. Refresh to try again."); });
+    return () => { active = false; };
+  }, []);
+  const react = async post => {
+    if (reacting.has(post.id)) return;
+    setReacting(previous => new Set([...previous, post.id]));
+    try {
+      const result = await mockFeed.react(post.id);
+      setData(previous => ({ ...previous, reactions: result.reactions, posts: previous.posts.map(item => item.id === post.id ? result.post : item) }));
+    } catch { setError("Couldn’t save that reaction. Please try again."); }
+    finally { setReacting(previous => { const next = new Set(previous); next.delete(post.id); return next; }); }
+  };
+  const posts = data?.posts.filter(post => (own ? post.is_own : preferences.saved.has(post.id)) && !preferences.hidden.has(post.id) && !preferences.muted.has(post.void_name)) || [];
+  return <div className="collection-page">
+    <Link to="/app/profile" className="quiet-link">← Your space</Link>
+    <header className="collection-heading"><span className="eyebrow">{own ? "SHARED UNDER YOUR ALIAS" : "YOUR BOOKMARKS"}</span><h1>{own ? "Your Void posts" : "Saved posts"}</h1><p>{own ? "The thoughts you chose to share with The Void." : "Voices you want to come back to. Private letters live in Keep."}</p></header>
+    <p className="collection-demo">Demo activity stays in this tab until reload.</p>
+    {error && <p role="alert" className="inline-error">{error}</p>}
+    {!data && !error ? <p role="status">Gathering your words…</p> : posts.length ? posts.map(post => <PostCard key={post.id} post={post} reacted={data.reactions.has(post.id)} reacting={reacting.has(post.id)} onReact={react} threadOpen={thread === post.id} onThread={() => setThread(thread === post.id ? null : post.id)} onReplyCount={count => setData(previous => ({ ...previous, posts: previous.posts.map(item => item.id === post.id ? { ...item, reply_count: count } : item) }))} />) : !error && <div className="feed-empty"><Icon name={own ? "message" : "bookmark"} size={30} /><h2>{own ? "Your first thought starts here." : "Something worth returning to."}</h2><p>{own ? "Post a thought to The Void under your generated alias." : "Tap Save on any Void post to find it here."}</p><Link className="primary-button" to={own ? "/app/void?compose=1" : "/app/void"}>{own ? "Post to The Void" : "Explore The Void"}<Icon name="arrow" size={16} /></Link></div>}
+  </div>;
+}

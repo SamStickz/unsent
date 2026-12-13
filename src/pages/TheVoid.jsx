@@ -1,6 +1,18 @@
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase";
-import VoidNamePicker from "../components/VoidNamePicker";
+import { useDraftField } from "../lib/drafts";
+import { usePostPreferences } from "../lib/postPreferences";
+import { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import PostCard from "../components/PostCard";
+import AliasAvatar from "../components/AliasAvatar";
+import Icon from "../components/Icon";
+import { mockFeed } from "../lib/mockFeed";
+
+const PROMPTS = [
+  ["THE WORDS LEFT OVER", "What do you wish you could say to them?"],
+  ["A SMALL RELEASE", "What are you ready to stop carrying?"],
+  ["SOMETHING UNSPOKEN", "What does no one know you’re going through?"],
+  ["A LITTLE LIGHT", "What’s quietly getting better?"],
+];
 
 const MOODS = [
   "still hurting",
@@ -13,478 +25,116 @@ const MOODS = [
   "just numb",
 ];
 
-const MOOD_COLORS = {
-  "still hurting": "#9a7070",
-  "finding peace": "#708a7a",
-  "letting go": "#70789a",
-  "missing you": "#70789a",
-  "finally free": "#8a8070",
-  "not yet ready": "#8a7070",
-  "grateful now": "#708a70",
-  "just numb": "#70707a",
-};
-
-function timeAgo(ts) {
-  const diff = Math.floor((Date.now() - new Date(ts)) / 1000);
-  if (diff < 60) return "just now";
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(ts).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-}
-
-export default function TheVoid() {
-  const [user, setUser] = useState(null);
+export default function TheVoid({ home = false }) {
+  const preferences = usePostPreferences();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const explorePath = "/app/void";
+  const carousel = useRef(null);
+  const composer = useRef(null);
+  const [openThread, setOpenThread] = useState(null);
+  const requestedMood = searchParams.get("feeling");
+  const feedMood = !home && MOODS.includes(requestedMood) ? requestedMood : "all";
+  const setFeedMood = value => {
+    const next = new URLSearchParams(searchParams);
+    if (value === "all") next.delete("feeling"); else next.set("feeling", value);
+    setSearchParams(next, { replace: true });
+  };
+  const [activePrompt, setActivePrompt] = useState(0);
+  const [error, setError] = useState("");
+  const [sort, setSort] = useState(home ? "highlights" : "latest");
+  const search = searchParams.get("q") || "";
+  const setSearch = value => { const next = new URLSearchParams(searchParams); if (value) next.set("q", value); else next.delete("q"); setSearchParams(next, { replace: true }); };
+  const [expandedPrompts, setExpandedPrompts] = useState(false);
   const [voidName, setVoidName] = useState(null);
   const [loadingName, setLoadingName] = useState(true);
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
-  const [content, setContent] = useState("");
-  const [mood, setMood] = useState(null);
+  const [content, setContent] = useDraftField("void.content", "");
+  const [mood, setMood] = useDraftField("void.mood", null);
   const [posting, setPosting] = useState(false);
+  const [reacting, setReacting] = useState(new Set());
   const [myMeToos, setMyMeToos] = useState(new Set());
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(() => searchParams.get("compose") === "1");
 
   useEffect(() => {
-    const init = async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) return;
-      setUser(session.user);
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("void_name")
-        .eq("id", session.user.id)
-        .single();
-      setVoidName(profile?.void_name || null);
+    let active = true;
+    mockFeed.load().then(data => {
+      if (!active) return;
+      setVoidName(data.alias);
+      setPosts(data.posts);
+      setMyMeToos(data.reactions);
       setLoadingName(false);
-    };
-    init();
+      setLoadingPosts(false);
+    }).catch(() => {
+      if (active) { setError("The Void couldn’t load. Refresh to try again."); setLoadingName(false); setLoadingPosts(false); }
+    });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (!voidName) return;
-    fetchPosts();
-  }, [voidName]);
-
-  const fetchPosts = async () => {
-    setLoadingPosts(true);
-    const { data } = await supabase
-      .from("void_posts_named")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    setPosts(data || []);
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    if (session) {
-      const { data: meToos } = await supabase
-        .from("void_me_too")
-        .select("post_id")
-        .eq("user_id", session.user.id);
-      setMyMeToos(new Set((meToos || []).map((m) => m.post_id)));
-    }
-    setLoadingPosts(false);
-  };
+    const showComposer = () => {
+      setComposing(true);
+      requestAnimationFrame(() => composer.current?.querySelector("textarea")?.focus());
+    };
+    window.addEventListener("unsent:compose", showComposer);
+    return () => window.removeEventListener("unsent:compose", showComposer);
+  }, []);
 
   const handlePost = async () => {
-    if (!content.trim() || !user) return;
+    if (!content.trim() || posting) return;
     setPosting(true);
-    const { data, error } = await supabase
-      .from("void_posts")
-      .insert({ user_id: user.id, content: content.trim(), mood: mood || null })
-      .select()
-      .single();
-    if (!error) {
-      setPosts((prev) => [data, ...prev]);
-      setContent("");
-      setMood(null);
-      setComposing(false);
-    }
-    setPosting(false);
+    setError("");
+    try {
+      const post = await mockFeed.create({ content, mood });
+      setPosts(previous => [post, ...previous]);
+      setContent(""); setMood(null); setComposing(false); setSearchParams(new URLSearchParams(), { replace: true }); setSort("latest");
+    } catch { setError("Your words weren’t added. They’re still here — please try again."); }
+    finally { setPosting(false); }
+  };
+  const handleMeToo = async post => {
+    if (reacting.has(post.id)) return;
+    setReacting(previous => new Set([...previous, post.id]));
+    try {
+      const result = await mockFeed.react(post.id);
+      setMyMeToos(result.reactions);
+      setPosts(previous => previous.map(item => item.id === post.id ? result.post : item));
+    } catch { setError("That reaction didn’t save. Please try again."); }
+    finally { setReacting(previous => { const next = new Set(previous); next.delete(post.id); return next; }); }
+  };
+  const visiblePosts = posts.filter(post => !preferences.hidden.has(post.id) && !preferences.muted.has(post.void_name));
+  const featuredPosts = [...visiblePosts].filter(post => !post.is_own && post.reply_count > 0).sort((a, b) => b.reply_count - a.reply_count).slice(0, 2);
+  const homePosts = sort === "own" ? visiblePosts.filter(post => post.is_own) : sort === "highlights" ? [...visiblePosts].sort((a, b) => Number(!!b.is_own) - Number(!!a.is_own) || b.me_too - a.me_too).slice(0, 6) : visiblePosts;
+  const filteredPosts = (home ? homePosts : visiblePosts).filter(post => (feedMood === "all" || post.mood === feedMood) && `${post.content} ${post.void_name}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === "felt" ? b.me_too - a.me_too : sort === "highlights" ? 0 : new Date(b.created_at) - new Date(a.created_at));
+  const openFeatured = id => {
+    setSort("latest"); setOpenThread(id);
+    requestAnimationFrame(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
 
-  const handleMeToo = async (post) => {
-    if (!user) return;
-    const already = myMeToos.has(post.id);
-    if (already) {
-      await supabase
-        .from("void_me_too")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("post_id", post.id);
-      await supabase
-        .from("void_posts")
-        .update({ me_too: Math.max(0, post.me_too - 1) })
-        .eq("id", post.id);
-      setMyMeToos((prev) => {
-        const s = new Set(prev);
-        s.delete(post.id);
-        return s;
-      });
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === post.id ? { ...p, me_too: Math.max(0, p.me_too - 1) } : p,
-        ),
-      );
-    } else {
-      await supabase
-        .from("void_me_too")
-        .insert({ user_id: user.id, post_id: post.id });
-      await supabase
-        .from("void_posts")
-        .update({ me_too: post.me_too + 1 })
-        .eq("id", post.id);
-      setMyMeToos((prev) => new Set([...prev, post.id]));
-      setPosts((prev) =>
-        prev.map((p) =>
-          p.id === post.id ? { ...p, me_too: p.me_too + 1 } : p,
-        ),
-      );
-    }
+  const openComposer = () => {
+    setComposing(true);
+    requestAnimationFrame(() => composer.current?.querySelector("textarea")?.focus());
   };
 
-  if (loadingName) return null;
-  if (!voidName)
-    return (
-      <VoidNamePicker userId={user?.id} onDone={(name) => setVoidName(name)} />
-    );
+  if (loadingName) return <div className="feed-loading" role="status"><span>Finding your corner…</span><div /><div /><div /></div>;
 
-  return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@200;300;400&display=swap');
+  return <div className={`social-feed ${home ? "home-feed" : "explore-feed"}`}>
+    <div className="social-layout"><div className="social-main">
+      <header className="feed-heading"><div><span className="eyebrow">{home ? "YOUR FRONT PAGE" : "EVERY FEELING HAS A PLACE"}</span><h1>{home ? "A little less alone." : "The Void"}</h1><p>{home ? "Good words. Familiar feelings. A corner of your own." : "Find a voice that sounds a little like yours."}</p></div>{home && <Link className="quiet-link" to={explorePath}>Explore <Icon name="arrow" size={15} /></Link>}</header>
+      {!home && <section className="feeling-directory" aria-label="Discover feelings"><div className="search-field"><Icon name="search" /><label className="sr-only" htmlFor="void-search">Search The Void</label><input id="void-search" type="search" placeholder="A word, a feeling, a familiar thought…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="topic-grid">{["missing you", "finding peace", "letting go", "grateful now"].map((item, index) => <button key={item} className={`topic-card topic-${index}`} aria-pressed={feedMood === item} onClick={() => setFeedMood(feedMood === item ? "all" : item)}><span className="topic-orbit" aria-hidden="true"><i /><i /></span><strong>{item}</strong><small>{posts.filter(post => post.mood === item).length} conversations <Icon name="up" size={13} /></small></button>)}</div></section>}
+      <section className={`composer ${composing ? "composer-open" : ""}`} aria-label="Anonymous post" ref={composer}>
+        {!composing ? <button className="composer-trigger" onClick={openComposer}><AliasAvatar alias={voidName} size={34} /><span>{content.trim() ? "Continue your draft" : `What’s on your mind, ${voidName?.split(" ")[0]}?`}</span><span className="composer-plus"><Icon name="plus" size={17} /></span></button> : <><div className="composer-heading"><div><span className="eyebrow">A LITTLE RELEASE</span><h2>Put it into words.</h2></div><button className="icon-button" aria-label="Collapse draft" disabled={posting} onClick={() => setComposing(false)}><Icon name="close" /></button></div><label htmlFor="void-content" className="sr-only">Your anonymous post</label><textarea id="void-content" value={content} onChange={event => setContent(event.target.value)} placeholder={PROMPTS[activePrompt][1]} autoFocus /><span className="field-caption">How does it feel?</span><div className="mood-options">{MOODS.map(item => <button key={item} aria-pressed={mood === item} onClick={() => setMood(mood === item ? null : item)}>{item}</button>)}</div><div className="composer-footer"><span>Shared as <b>{voidName}</b><small>Demo posts and unfinished drafts reset on reload.</small></span><button className="primary-button" disabled={!content.trim() || posting} onClick={handlePost}>{posting ? "Posting…" : "Post to The Void"}<Icon name="arrow" size={16} /></button></div></>}
+      </section>
+      {home && <section className="featured-section" aria-label="Featured conversations"><div className="section-caption"><h2>Worth a moment</h2><span>Conversations to sit with</span></div><div className="featured-row">{featuredPosts.map(post => <button className="featured-note" key={post.id} onClick={() => openFeatured(post.id)}><span className="featured-category"><i />{post.mood}</span><p>{post.content.split("\n")[0]}</p><span className="featured-note-footer">{post.void_name}<span><Icon name="message" size={12} />{post.reply_count}</span></span></button>)}</div></section>}
+      {home && <section className="prompt-section" aria-label="Writing prompts"><button className="prompt-toggle" aria-expanded={expandedPrompts} onClick={() => setExpandedPrompts(value => !value)}><Icon name="spark" size={15} /><span>Not sure where to start?</span><b>{expandedPrompts ? "Close prompts" : "Try a prompt"}</b><Icon name="arrow" size={14} /></button>{expandedPrompts && <><div className="prompt-carousel" ref={carousel} onScroll={event => { const cards = [...event.currentTarget.children]; if (cards.length) setActivePrompt(Math.min(cards.length - 1, Math.round(event.currentTarget.scrollLeft / (cards[0].offsetWidth + 12)))); }}>{PROMPTS.map(([label, text], index) => <button key={label} className="prompt-card" onClick={() => { setActivePrompt(index); openComposer(); }}><span className="eyebrow">{label}</span><p>{text}</p><span>Write from here <Icon name="up" size={16} /></span></button>)}</div><div className="carousel-dots">{PROMPTS.map(([label], index) => <button key={label} aria-label={`Show prompt ${index + 1}`} aria-current={activePrompt === index ? "true" : undefined} onClick={() => { const card = carousel.current.children[index]; carousel.current.scrollTo({ left: card.offsetLeft - carousel.current.children[0].offsetLeft, behavior: "smooth" }); }} />)}</div></> }</section>}
+      {error && <p className="inline-error" role="alert">{error}</p>}
+      <section className="feed-list" aria-label="Posts from The Void"><div className="feed-toolbar"><div role="group" aria-label={home ? "Home feed" : "Sort posts"}>{(home ? [["highlights", "Highlights"], ["latest", "Latest"], ["own", "My posts"]] : [["latest", "Latest"], ["felt", "Most felt"]]).map(([value, label]) => <button key={value} aria-pressed={sort === value} onClick={() => setSort(value)}>{label}</button>)}</div><span>{filteredPosts.length} posts</span></div>
+      {!home && <div className="feed-filters" aria-label="Filter posts by feeling"><button aria-pressed={feedMood === "all"} onClick={() => setFeedMood("all")}>All feelings</button>{MOODS.map(item => <button key={item} aria-pressed={feedMood === item} onClick={() => setFeedMood(item)}>{item}</button>)}</div>}
+      {loadingPosts ? <p className="feed-status" role="status">Listening…</p> : filteredPosts.length === 0 ? <div className="feed-empty"><Icon name="message" size={30} /><h2>{home && sort === "own" ? "Your first words belong here." : "No words found, just yet."}</h2><p>{home ? "You don’t have to find the perfect way to say it." : "Try another feeling or a different search."}</p><button className="quiet-link" onClick={() => { if (home) openComposer(); else { const next = new URLSearchParams(); setSearchParams(next, { replace: true }); } }}>{home ? "Write a post" : "Clear filters"}<Icon name="arrow" size={15} /></button></div> : filteredPosts.map(post => <PostCard key={post.id} post={post} reacted={myMeToos.has(post.id)} reacting={reacting.has(post.id)} onReact={handleMeToo} threadOpen={openThread === post.id} onThread={() => setOpenThread(openThread === post.id ? null : post.id)} onReplyCount={count => setPosts(previous => previous.map(item => item.id === post.id ? { ...item, reply_count: count } : item))} />)}
+      </section><p className="feed-end">You’re all caught up. Take a little of the quiet with you.</p><p className="demo-note">Demo content · Posts and replies reset on reload.</p>
+    </div><aside className="feed-sidebar" aria-label="Your quiet corner"><section className="aside-welcome"><span className="aside-emblem" aria-hidden="true"><Icon name="message" size={23} /></span><span className="eyebrow">A PLACE FOR THE UNSPOKEN</span><h2>Different lives.<br /><em>Familiar feelings.</em></h2><p>The words you never sent might be the words someone else needs to hear.</p><button className="primary-button" onClick={openComposer}>Leave a thought <Icon name="plus" size={16} /></button><span className="aside-footnote">Real feelings. No real names.</span></section>
+    <section className="aside-block"><div className="section-caption"><h2>{home ? "Find your corner" : "All the feelings"}</h2><Icon name="spark" size={14} /></div><div className="feeling-links">{MOODS.map((item, index) => <Link key={item} to={`${explorePath}?feeling=${encodeURIComponent(item)}`} aria-current={!home && feedMood === item ? "true" : undefined}><span className={`feeling-dot tone-${index % 4}`} /><span>{item}</span><Icon name="up" size={13} /></Link>)}</div></section>
 
-        .void-root { padding: 2rem 0 6rem; animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(12px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .void-header { margin-bottom: 2.4rem; text-align: center; }
-
-        .void-title {
-          font-family: 'IM Fell English', serif;
-          font-weight: 400;
-          font-size: 1.2rem;
-          color: #6a6f7a;
-          letter-spacing: 0.1em;
-        }
-
-        .void-identity {
-          margin-top: 0.5rem;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.58rem;
-          font-weight: 200;
-          letter-spacing: 0.2em;
-          text-transform: lowercase;
-          color: #4a4f5a;
-        }
-
-        .void-identity span {
-          color: #8a8f9a;
-          font-style: italic;
-          font-family: 'IM Fell English', serif;
-          font-size: 0.78rem;
-          letter-spacing: 0.06em;
-        }
-
-        .void-compose-btn {
-          display: block;
-          width: 100%;
-          background: none;
-          border: none;
-          border-bottom: 1px solid #2a2d34;
-          padding: 0.8rem 0;
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.95rem;
-          color: #5a5f6a;
-          text-align: left;
-          cursor: pointer;
-          transition: color 0.3s ease;
-          margin-bottom: 2rem;
-          letter-spacing: 0.04em;
-        }
-
-        .void-compose-btn:hover { color: #8a8f9a; }
-
-        .void-compose { margin-bottom: 2rem; animation: fadeUp 0.4s ease both; }
-
-        .void-textarea {
-          width: 100%;
-          min-height: 120px;
-          background: transparent;
-          border: none;
-          border-bottom: 1px solid #2a2d34;
-          padding: 0.4rem 0;
-          font-family: 'IM Fell English', serif;
-          font-weight: 400;
-          font-size: 1.05rem;
-          color: #8a8f9a;
-          line-height: 1.9;
-          resize: none;
-          outline: none;
-          caret-color: #8a8f9a;
-          transition: border-color 0.3s ease;
-        }
-
-        .void-textarea::placeholder { color: #3a3d44; font-style: italic; }
-        .void-textarea:focus { border-color: #4a4f5a; }
-
-        .void-mood-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
-
-        .void-mood-tag {
-          background: transparent;
-          border: none;
-          border-bottom: 1px solid #2a2d34;
-          padding: 0.15rem 0;
-          margin-right: 0.5rem;
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.85rem;
-          color: #5a5f6a;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          letter-spacing: 0.04em;
-        }
-
-        .void-mood-tag:hover { color: #8a8f9a; border-color: #5a5f6a; }
-        .void-mood-tag.selected { color: #c8cdd6; border-color: #8a8f9a; }
-
-        .void-compose-footer { display: flex; justify-content: flex-end; gap: 1.4rem; align-items: center; margin-top: 0.8rem; }
-
-        .void-cancel {
-          background: none; border: none; cursor: pointer;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.58rem; font-weight: 300;
-          letter-spacing: 0.2em; text-transform: lowercase;
-          color: #4a4f5a; padding: 0;
-          transition: color 0.3s ease;
-        }
-        .void-cancel:hover { color: #8a8f9a; }
-
-        .void-post-btn {
-          background: none; border: none;
-          border-bottom: 1px solid #3a3d44;
-          cursor: pointer;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.6rem; font-weight: 300;
-          letter-spacing: 0.22em; text-transform: lowercase;
-          color: #6a6f7a; padding: 0.2rem 0;
-          transition: all 0.3s ease;
-        }
-        .void-post-btn:hover { color: #b0b5c0; border-color: #8a8f9a; }
-        .void-post-btn:disabled { opacity: 0.2; cursor: default; pointer-events: none; }
-
-        .void-post {
-          padding: 2rem 0 1.4rem;
-          border-bottom: 1px solid #1e2026;
-          animation: fadeUp 0.5s ease both;
-        }
-        .void-post:last-child { border-bottom: none; }
-
-        .void-post-content {
-          font-family: 'IM Fell English', serif;
-          font-weight: 400;
-          font-size: 1.05rem;
-          color: #8a8f9a;
-          line-height: 1.9;
-          white-space: pre-wrap;
-          margin-bottom: 0.9rem;
-        }
-
-        .void-post-mood {
-          display: inline-block;
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.75rem;
-          border-bottom: 1px solid #2a2d34;
-          padding: 0.1rem 0;
-          margin-bottom: 0.9rem;
-          letter-spacing: 0.04em;
-        }
-
-        .void-post-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
-
-        .void-post-author {
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.78rem;
-          color: #5a5f6a;
-          letter-spacing: 0.04em;
-        }
-
-        .void-post-right { display: flex; align-items: center; gap: 1rem; }
-
-        .void-post-time {
-          font-family: 'Inter', sans-serif;
-          font-size: 0.54rem;
-          font-weight: 200;
-          letter-spacing: 0.12em;
-          text-transform: lowercase;
-          color: #3a3d44;
-        }
-
-        .void-metoo {
-          background: none; border: none; cursor: pointer;
-          font-family: 'Inter', sans-serif;
-          font-size: 0.56rem; font-weight: 300;
-          letter-spacing: 0.14em; text-transform: lowercase;
-          color: #4a4f5a; padding: 0;
-          transition: color 0.3s ease;
-          display: flex; align-items: center; gap: 0.3rem;
-        }
-        .void-metoo:hover { color: #8a8f9a; }
-        .void-metoo.active { color: #b0b5c0; }
-
-        .void-empty { text-align: center; padding: 4rem 0; }
-
-        .void-empty-text {
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.95rem;
-          color: #5a5f6a;
-          letter-spacing: 0.06em;
-          line-height: 2;
-        }
-
-        .void-loading {
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.9rem;
-          color: #4a4f5a;
-          text-align: center;
-          padding: 3rem 0;
-          letter-spacing: 0.06em;
-          animation: breathe 2.4s ease-in-out infinite;
-        }
-
-        @keyframes breathe {
-          0%, 100% { opacity: 0.4; }
-          50%       { opacity: 0.9; }
-        }
-      `}</style>
-
-      <div className="void-root">
-        <div className="void-header">
-          <h2 className="void-title">the void</h2>
-          <p className="void-identity">
-            you are <span>{voidName}</span>
-          </p>
-        </div>
-
-        {!composing ? (
-          <button
-            className="void-compose-btn"
-            onClick={() => setComposing(true)}
-          >
-            pour something out…
-          </button>
-        ) : (
-          <div className="void-compose">
-            <textarea
-              className="void-textarea"
-              placeholder="say what you couldn't say anywhere else…"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              autoFocus
-            />
-            <div className="void-mood-row">
-              {MOODS.map((m) => (
-                <button
-                  key={m}
-                  className={`void-mood-tag ${mood === m ? "selected" : ""}`}
-                  style={
-                    mood === m
-                      ? { color: MOOD_COLORS[m], borderColor: MOOD_COLORS[m] }
-                      : {}
-                  }
-                  onClick={() => setMood(mood === m ? null : m)}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            <div className="void-compose-footer">
-              <button
-                className="void-cancel"
-                onClick={() => {
-                  setComposing(false);
-                  setContent("");
-                  setMood(null);
-                }}
-              >
-                cancel
-              </button>
-              <button
-                className="void-post-btn"
-                onClick={handlePost}
-                disabled={!content.trim() || posting}
-              >
-                {posting ? "sending…" : "send into the void"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {loadingPosts ? (
-          <p className="void-loading">listening…</p>
-        ) : posts.length === 0 ? (
-          <div className="void-empty">
-            <p className="void-empty-text">
-              the void is quiet.
-              <br />
-              be the first to say something.
-            </p>
-          </div>
-        ) : (
-          posts.map((post) => (
-            <div key={post.id} className="void-post">
-              <p className="void-post-content">{post.content}</p>
-              {post.mood && (
-                <span
-                  className="void-post-mood"
-                  style={{
-                    color: MOOD_COLORS[post.mood] || "#6a6f7a",
-                    borderColor: MOOD_COLORS[post.mood] || "#2a2d34",
-                  }}
-                >
-                  {post.mood}
-                </span>
-              )}
-              <div className="void-post-meta">
-                <span className="void-post-author">
-                  {post.void_name || "unknown"}
-                </span>
-                <div className="void-post-right">
-                  <span className="void-post-time">
-                    {timeAgo(post.created_at)}
-                  </span>
-                  <button
-                    className={`void-metoo ${myMeToos.has(post.id) ? "active" : ""}`}
-                    onClick={() => handleMeToo(post)}
-                  >
-                    me too {post.me_too > 0 && `· ${post.me_too}`}
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </>
-  );
+    <section className="aside-block care-note"><Icon name="heart" size={18} /><h2>A little care goes a long way.</h2><p>Keep real names out of it. Speak from your experience. Leave room for someone else’s.</p><Link to="/app"><Icon name="lock" size={13} />Some words can stay just yours.</Link></section><p className="aside-colophon">unsent. <span>a little less to carry.</span></p>
+    </aside></div>
+  </div>;
 }

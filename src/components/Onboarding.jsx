@@ -1,82 +1,34 @@
-import { useState } from "react";
+import Brand from "./Brand";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useLang } from "../lib/LangContext";
+import { LANGUAGES } from "../lib/lang";
+import Icon from "./Icon";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Onboarding({ onDone }) {
   const [current, setCurrent] = useState(0);
-  const { t } = useLang();
-  const slides = t.onboarding;
-  const [exiting, setExiting] = useState(false);
-
-  const handleNext = () => {
-    if (current < slides.length - 1) {
-      setExiting(true);
-      setTimeout(() => {
-        setCurrent((prev) => prev + 1);
-        setExiting(false);
-      }, 400);
-    } else {
-      localStorage.setItem("unsent_onboarded", "true");
-      onDone();
-    }
-  };
-
+  const { lang, chooseLang } = useLang();
+  const heading = useRef(null);
+  const slides = [
+    { symbol: "✎", label: "ROOM FOR YOUR WORDS", title: "Some words just need somewhere to go.", body: "The message you never sent. The feeling you can’t quite name. Unsent gives you a little space to put it all into words.", detail: "No perfect words needed. Start wherever you are." },
+    { symbol: "◌", label: "LET A LITTLE GO", title: "Different lives. Familiar feelings.", body: "Release a thought into The Void and read words from people who might feel the same. A generated alias gives your words a name without showing your real one.", detail: "Only what you choose to post goes into The Void." },
+    { symbol: "▱", label: "SOMETHING JUST FOR YOU", title: "Keep the words you’re not ready to share.", body: "Write privately to someone, to who you used to be, or to your future self. Keep your writing in your own space and return when you’re ready.", detail: "Private writing and public posts are separate choices." },
+  ];
   const slide = slides[current];
-
-  return (
-    <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@200;300;400&display=swap');
-
-        .ob-overlay { position: fixed; inset: 0; background: #111214; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; padding: 2rem; font-family: 'Inter', sans-serif; }
-        .ob-inner { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; text-align: center; animation: obFadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        .ob-inner.exiting { animation: obFadeOut 0.4s ease both; }
-        @keyframes obFadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes obFadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-12px); } }
-        .ob-step { font-family: 'Inter', sans-serif; font-size: 0.54rem; font-weight: 200; letter-spacing: 0.24em; text-transform: lowercase; color: #4a4f5a; margin-bottom: 2.4rem; }
-        .ob-title { font-family: 'IM Fell English', serif; font-weight: 400; font-size: clamp(1.8rem, 8vw, 2.8rem); color: #8a8f9a; letter-spacing: 0.06em; line-height: 1.1; margin-bottom: 1.6rem; }
-        .ob-divider { width: 24px; height: 1px; background: linear-gradient(90deg, transparent, #3a3d44, transparent); margin-bottom: 1.6rem; }
-        .ob-body { font-family: 'IM Fell English', serif; font-style: italic; font-weight: 400; font-size: 1.1rem; color: #6a6f7a; line-height: 1.9; letter-spacing: 0.04em; white-space: pre-line; margin-bottom: 3.2rem; }
-        .ob-next { background: transparent; border: 1px solid #2a2d34; color: #6a6f7a; font-family: 'Inter', sans-serif; font-size: 0.6rem; font-weight: 300; letter-spacing: 0.3em; text-transform: lowercase; padding: 0.85rem 2.4rem; cursor: pointer; transition: all 0.4s ease; }
-        .ob-next:hover { border-color: #6a6f7a; color: #c8cdd6; }
-        .ob-dots { display: flex; gap: 0.5rem; margin-top: 2.4rem; }
-        .ob-dot { width: 3px; height: 3px; border-radius: 50%; background: #2a2d34; transition: background 0.3s ease, transform 0.3s ease; }
-        .ob-dot.active { background: #6a6f7a; transform: scale(1.3); }
-        .ob-skip { position: absolute; bottom: 2.4rem; background: none; border: none; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 0.54rem; font-weight: 200; letter-spacing: 0.2em; text-transform: lowercase; color: #3a3d44; transition: color 0.3s ease; }
-        .ob-skip:hover { color: #6a6f7a; }
-      `}</style>
-
-      <div className="ob-overlay">
-        <div className={`ob-inner ${exiting ? "exiting" : ""}`}>
-          <span className="ob-step">
-            {current + 1} of {slides.length}
-          </span>
-          <h2 className="ob-title">{slide.title}</h2>
-          <div className="ob-divider" />
-          <p className="ob-body">{slide.body}</p>
-          <button className="ob-next" onClick={handleNext}>
-            {current < slides.length - 1 ? t.continue : t.begin_writing}
-          </button>
-          <div className="ob-dots">
-            {slides.map((_, i) => (
-              <div
-                key={i}
-                className={`ob-dot ${i === current ? "active" : ""}`}
-              />
-            ))}
-          </div>
-        </div>
-        {current < slides.length - 1 && (
-          <button
-            className="ob-skip"
-            onClick={() => {
-              localStorage.setItem("unsent_onboarded", "true");
-              onDone();
-            }}
-          >
-            skip
-          </button>
-        )}
-      </div>
-    </>
-  );
+  const finish = () => { localStorage.setItem("unsent_onboarded", "true"); onDone(); };
+  const goTo = (index) => {
+    setCurrent(index);
+    requestAnimationFrame(() => heading.current?.focus());
+  };
+  return <div className="welcome-page">
+    <header className="welcome-header"><Link to="/" className="welcome-brand" aria-label="Unsent home"><Brand tagline /></Link><ThemeToggle /></header>
+    <main className="welcome-main"><section className="welcome-editorial" aria-label="A place for your words"><div className="editorial-topline"><span>THE THINGS WE NEVER SENT</span><Icon name="spark" size={22} /></div><h2>A little less<br />to <em>carry.</em></h2><p>There’s a place for the words<br />you’ve been holding onto.</p><div className="letter-stack" aria-hidden="true"><div className="letter-sheet letter-back" /><div className="letter-sheet letter-middle" /><div className="letter-sheet letter-front"><span>to the things we never said,</span><p>I’m learning that getting it out and sending it are two different kinds of courage.</p><div><i /><span>some words just need a place.</span></div></div></div><span className="editorial-bottom">Real feelings. No real names.</span></section><section className="welcome-steps">
+      <div className="welcome-copy" aria-live="polite"><span className="welcome-step-number">0{current + 1}<i>/ 03</i></span><p className="welcome-eyebrow">{slide.label}</p><h1 tabIndex={-1} ref={heading}>{slide.title}</h1><p className="welcome-description">{slide.body}</p><p className="welcome-detail"><Icon name="lock" size={14} />{slide.detail}</p></div>
+      <nav className="welcome-progress" aria-label="Onboarding steps">{slides.map((item, index) => <button key={item.label} aria-label={`Step ${index + 1}: ${item.label.toLowerCase()}`} aria-current={current === index ? "step" : undefined} onClick={() => goTo(index)}><span /></button>)}</nav>
+      <div className="welcome-actions">{current > 0 && <button className="welcome-back" onClick={() => goTo(current - 1)}>Back</button>}<button className="welcome-next" onClick={() => current === slides.length - 1 ? finish() : goTo(current + 1)}>{current === slides.length - 1 ? "Sign in to your space" : "Make yourself at home"}<Icon name="arrow" size={18} /></button></div>
+      <p className="welcome-signin">Already have a space? <Link to="/login">Sign in</Link><span>New here? <Link to="/signup">Create an account</Link></span></p>
+    </section></main>
+    <footer className="welcome-footer"><span>{current + 1} of {slides.length} · Take your time.</span><label>Language <select aria-label="Language" value={lang || "en"} onChange={e => chooseLang(e.target.value)}>{Object.entries(LANGUAGES).map(([code, value]) => <option key={code} value={code}>{value.native}</option>)}</select></label></footer>
+  </div>;
 }

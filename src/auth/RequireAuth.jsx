@@ -1,59 +1,46 @@
 import { supabase } from "../lib/supabase";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
 export default function RequireAuth({ children }) {
-  const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState(null);
-  const navigate = useNavigate();
-
+  const [auth, setAuth] = useState({ loading: true, user: null });
+  const location = useLocation();
   useEffect(() => {
-    // Check existing session
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        navigate("/login");
-      } else {
-        setUser(data.session.user);
-        setLoading(false);
-      }
+    let active = true;
+    let revision = 0;
+    const initialRevision = revision;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      revision++;
+      if (active) setAuth({ loading: false, user: session?.user || null });
     });
-
-    // Listen for auth changes (login, logout)
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        navigate("/login");
-      } else {
-        setUser(session.user);
-        setLoading(false);
-      }
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (active && revision === initialRevision) setAuth({ loading: false, user: error ? null : data.session?.user || null });
+    }).catch(() => {
+      if (active && revision === initialRevision) setAuth({ loading: false, user: null });
     });
-
-    return () => subscription.unsubscribe();
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
-
-  if (loading)
+  if (auth.loading)
     return (
       <>
         <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,300&display=swap');
+
 
         .auth-loading {
           min-height: 100vh;
-          background-color: #0e0d0b;
+          background-color: var(--bg);
           display: flex;
           align-items: center;
           justify-content: center;
         }
 
         .auth-loading-text {
-          font-family: 'Cormorant Garamond', serif;
+          font-family: var(--font);
           font-style: italic;
-          font-weight: 300;
+          font-weight: 400;
           font-size: 1.1rem;
-          color: #7a6f5e;
-          letter-spacing: 0.2em;
+          color: var(--muted);
+          letter-spacing: 0.04em;
           animation: breathe 2.4s ease-in-out infinite;
         }
 
@@ -68,5 +55,6 @@ export default function RequireAuth({ children }) {
       </>
     );
 
+  if (!auth.user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return children;
 }

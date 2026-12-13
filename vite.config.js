@@ -2,13 +2,14 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
+      disable: mode === "native",
       registerType: "autoUpdate",
       devOptions: {
-        enabled: true,
+        enabled: false,
       },
       includeAssets: [
         "favicon.ico",
@@ -20,8 +21,8 @@ export default defineConfig({
         name: "Unsent",
         short_name: "Unsent",
         description: "A quiet place for the messages you'll never send.",
-        theme_color: "#0e0d0b",
-        background_color: "#0e0d0b",
+        theme_color: "#faf8f5",
+        background_color: "#faf8f5",
         display: "standalone",
         orientation: "portrait",
         scope: "/",
@@ -70,4 +71,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

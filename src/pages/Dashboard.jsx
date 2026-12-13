@@ -1,42 +1,15 @@
+import { Link } from "react-router-dom";
+import Icon from "../components/Icon";
+import "../styles/letters.css";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import NewEntry from "../entries/NewEntry";
 import { useLang } from "../lib/LangContext";
-import Onboarding from "../components/Onboarding";
 
 export default function Dashboard() {
   const [streak, setStreak] = useState(0);
   const { t } = useLang();
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [justUpgraded, setJustUpgraded] = useState(false);
 
-  useEffect(() => {
-    const onboarded = localStorage.getItem("unsent_onboarded");
-    if (!onboarded) setShowOnboarding(true);
-  }, []);
-
-  useEffect(() => {
-    const upgraded = searchParams.get("upgraded");
-    if (upgraded === "true") {
-      const markPro = async () => {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session) return;
-        await supabase.from("profiles").upsert({
-          id: session.user.id,
-          is_pro: true,
-          upgraded_at: new Date().toISOString(),
-        });
-        setJustUpgraded(true);
-        setSearchParams({});
-        setTimeout(() => setJustUpgraded(false), 4000);
-      };
-      markPro();
-    }
-  }, []);
 
   useEffect(() => {
     const calcStreak = async () => {
@@ -87,78 +60,12 @@ export default function Dashboard() {
 
   return (
     <>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Inter:wght@200;300;400&display=swap');
 
-        .dashboard {
-          min-height: calc(100vh - 73px);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          padding: 3rem 0;
-        }
 
-        .dashboard-greeting {
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 1rem;
-          color: #6a6f7a;
-          letter-spacing: 0.06em;
-          text-align: center;
-          margin-bottom: 0.6rem;
-          animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-          animation-delay: 0.1s;
-        }
-
-        .dashboard-streak {
-          font-family: 'Inter', sans-serif;
-          font-size: 0.56rem;
-          font-weight: 300;
-          letter-spacing: 0.2em;
-          text-transform: lowercase;
-          color: #5a5f6a;
-          text-align: center;
-          margin-bottom: 2.4rem;
-          animation: fadeUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
-          animation-delay: 0.25s;
-        }
-
-        .dashboard-streak-dot {
-          display: inline-block;
-          width: 3px;
-          height: 3px;
-          background: #6a6f7a;
-          border-radius: 50%;
-          margin-right: 0.5rem;
-          vertical-align: middle;
-        }
-
-        .dashboard-upgraded {
-          font-family: 'IM Fell English', serif;
-          font-style: italic;
-          font-weight: 400;
-          font-size: 0.95rem;
-          color: #8a8f9a;
-          letter-spacing: 0.06em;
-          text-align: center;
-          margin-bottom: 1.4rem;
-          animation: fadeUp 0.6s ease both;
-        }
-
-        @keyframes fadeUp {
-          from { opacity: 0; transform: translateY(12px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
-
-      {showOnboarding && <Onboarding onDone={() => setShowOnboarding(false)} />}
 
       <div className="dashboard">
-        {justUpgraded && (
-          <p className="dashboard-upgraded">welcome to unsent pro.</p>
-        )}
-        <p className="dashboard-greeting">who is this for?</p>
+
+        <header className="letters-heading"><span className="eyebrow">JUST FOR YOU</span><h1>Letters</h1><p>Say everything. Send nothing.</p><div className="letters-privacy"><Icon name="lock" size={15} /> Private writing · Only you can read this</div><Link to="/app/entries" className="quiet-link">Open Keep <Icon name="arrow" size={14} /></Link></header>
         {streak >= 2 && (
           <p className="dashboard-streak">
             <span className="dashboard-streak-dot" />

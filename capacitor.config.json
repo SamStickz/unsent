@@ -1,0 +1,11 @@
+{
+  "appId": "com.samstickz.unsent",
+  "appName": "Unsent",
+  "webDir": "dist",
+  "plugins": {
+    "Keyboard": {
+      "resize": "body",
+      "resizeOnFullScreen": true
+    }
+  }
+}
