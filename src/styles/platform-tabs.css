@@ -1,0 +1,112 @@
+.nav-icon-filled { display:none; }
+.bottom-tab:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; border-radius:12px; }
+
+/* iOS: a translucent floating tab bar with filled selected symbols. */
+html[data-platform="ios"] .bottom-tabs {
+  position:fixed;
+  z-index:50;
+  left:50%;
+  right:auto;
+  bottom:max(10px,env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);
+  width:calc(100% - 24px);
+  max-width:640px;
+  padding:6px;
+  gap:2px;
+  border:1px solid var(--border);
+  border-radius:28px;
+  background:var(--glass);
+  backdrop-filter:blur(28px) saturate(1.5);
+  -webkit-backdrop-filter:blur(28px) saturate(1.5);
+  box-shadow:0 8px 30px var(--shadow);
+}
+html[data-platform="ios"] .bottom-tab {
+  flex:1;
+  min-width:0;
+  min-height:58px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  padding:4px 0;
+  border-radius:22px;
+  color:var(--muted);
+  font-size:10px;
+  font-weight:500;
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-platform="ios"] .bottom-tab .tab-icon {
+  width:40px;
+  height:27px;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  color:inherit;
+  transition:transform .15s ease;
+}
+html[data-platform="ios"] .bottom-tab svg { width:24px; height:24px; stroke-width:1.6; }
+html[data-platform="ios"] .bottom-tab.active { background:var(--accent-soft); color:var(--accent); font-weight:650; }
+html[data-platform="ios"] .bottom-tab.active .nav-icon-outline { display:none; }
+html[data-platform="ios"] .bottom-tab.active .nav-icon-filled { display:inline; }
+html[data-platform="ios"] .bottom-tab:active .tab-icon { transform:scale(.9); }
+
+/* Android: a Material-style navigation bar with a tonal active indicator. */
+html[data-platform="android"] .bottom-tabs {
+  position:fixed;
+  z-index:50;
+  left:0;
+  right:0;
+  bottom:0;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+  gap:0;
+  border:0;
+  border-top:1px solid var(--border);
+  border-radius:0;
+  background:var(--surface);
+  backdrop-filter:none;
+  box-shadow:0 -3px 20px var(--shadow);
+}
+html[data-platform="android"] .bottom-tab {
+  flex:1;
+  min-width:0;
+  min-height:64px;
+  padding:4px 0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:500;
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+}
+html[data-platform="android"] .bottom-tab .tab-icon {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:min(64px,100%);
+  height:32px;
+  border-radius:18px;
+  color:inherit;
+  background:transparent;
+  transition:background .18s ease,transform .18s ease;
+}
+html[data-platform="android"] .bottom-tab svg { width:24px; height:24px; stroke-width:1.9; }
+html[data-platform="android"] .bottom-tab.active { color:var(--ink); font-weight:700; }
+html[data-platform="android"] .bottom-tab.active .tab-icon { background:var(--sage-soft); color:var(--ink); }
+html[data-platform="android"] .bottom-tab:active .tab-icon { background:var(--accent-soft); transform:scale(.94); }
+
+@media(max-width:1000px) {
+  html[data-platform="ios"] .app-main { padding-bottom:calc(110px + env(safe-area-inset-bottom,0px)); }
+  html[data-platform="android"] .app-main { padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)); }
+}
+html[data-native="true"][data-platform="ios"] .app-main { padding-bottom:calc(110px + env(safe-area-inset-bottom,0px)); }
+html[data-native="true"][data-platform="android"] .app-main { padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)); }
+html[data-keyboard="open"] .bottom-tabs,
+html[data-web-keyboard="open"] .bottom-tabs { display:none; }
+html[data-keyboard="open"] .app-main,
+html[data-web-keyboard="open"] .app-main { padding-bottom:25px; }

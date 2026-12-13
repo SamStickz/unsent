@@ -2,12 +2,13 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { Keyboard } from "@capacitor/keyboard";
+import { detectWebPlatform } from "./platform";
 
 export const isNative = Capacitor.isNativePlatform();
 export const nativePlatform = Capacitor.getPlatform();
 export function selectPlatform() {
   const preview = import.meta.env.DEV ? new URLSearchParams(location.search).get("platform") : null;
-  const platform = isNative ? nativePlatform : ["ios", "android"].includes(preview) ? preview : "web";
+  const platform = isNative ? nativePlatform : ["ios", "android"].includes(preview) ? preview : detectWebPlatform(navigator);
   document.documentElement.dataset.platform = platform;
   document.documentElement.dataset.native = String(isNative);
 }

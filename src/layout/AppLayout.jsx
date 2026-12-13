@@ -10,6 +10,7 @@ import NavIcon from "../components/NavIcon";
 import ThemeToggle from "../components/ThemeToggle";
 import LogoutButton from "../components/LogoutButton";
 import "../styles/social.css";
+import "../styles/platform-tabs.css";
 
 const baseTabs = [
   { to: "/app/home", label: "Home", icon: "home" },
@@ -66,7 +67,7 @@ export default function AppLayout() {
       <nav className="desktop-rail" aria-label="Desktop navigation" inert={menuOpen}><span className="rail-label">COMMUNITY</span>{tabs.slice(0, 2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label}</span></NavLink>)}<span className="rail-label rail-personal">JUST FOR YOU</span>{tabs.slice(2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label === "Keep" ? "Keep for Future" : tab.label}</span></NavLink>)}<div className="rail-note"><Icon name="lock" size={18} /><p>Some words are<br />only for you.</p><NavLink to="/app">Write a letter <Icon name="arrow" size={13} /></NavLink></div></nav>
       <main className="app-main" inert={menuOpen}><Outlet /></main>
       <nav className="bottom-tabs" aria-label="Main navigation" inert={menuOpen}>
-        {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback} className={({ isActive }) => `bottom-tab ${tab.icon === "write" ? "write-tab" : ""} ${isActive ? "active" : ""}`}><span className="tab-icon"><NavIcon name={tab.icon} /></span>{tab.label}</NavLink>)}
+        {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback} className={({ isActive }) => `bottom-tab ${tab.icon === "write" ? "write-tab" : ""} ${isActive ? "active" : ""}`}><span className="tab-icon"><NavIcon name={tab.icon} /></span><span className="tab-label">{tab.label}</span></NavLink>)}
       </nav>
       {menuOpen && <div className="drawer-layer">
         <div className="drawer-backdrop" onClick={() => setMenuOpen(false)} />

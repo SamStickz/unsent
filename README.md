@@ -68,3 +68,7 @@ been migrated as part of the UI work.
 Profile links to your own Void posts and saved community posts. Bookmarks are separate from private Letters/Keep. Saves, hides, mutes, and demo reports are in-memory UI state and reset on reload; reports do not reach a moderation service. Hidden posts and muted aliases can be restored from Profile.
 
 Unfinished letters (including recipient, mood, and capsule settings) and Void posts survive app navigation in memory. They clear on reload or sign-out and are never stored on disk by the draft feature. The UI currently has no writing limits or upgrade prompts. All new collection routes remain behind the existing authentication guard.
+
+### Platform navigation styles
+
+The app uses React and Capacitor, not Framework7. iPhone/iPad browsers and native iOS builds get a translucent floating tab bar with filled active icons. Android browsers and native builds get a Material-style navigation bar with a tonal active pill. Desktop browsers keep the neutral web navigation. In development, open `/app/home?platform=ios` or `/app/home?platform=android` in a narrow viewport to compare styles. Native builds always use the actual platform.
