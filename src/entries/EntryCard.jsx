@@ -1,4 +1,6 @@
-import { useState } from "react";
+import ReleaseLetterDialog from "./ReleaseLetterDialog";
+import { canReleaseLetter } from "../lib/letterRelease";
+import { useCallback, useState } from "react";
 import { supabase } from "../lib/supabase";
 import ShareCard from "./ShareCard";
 import { useLang } from "../lib/LangContext";
@@ -8,6 +10,8 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
   const [replying, setReplying] = useState(false);
   const [replyContent, setReplyContent] = useState("");
   const [, setReplyFocused] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const closeRelease = useCallback(() => setReleasing(false), []);
   const [sharing, setSharing] = useState(false);
   const { t } = useLang();
 
@@ -91,7 +95,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
                 className="entry-card-action-btn entry-card-release"
                 onClick={() => setConfirming(true)}
               >
-                release
+                Delete
               </button>
             ) : (
               <div className="entry-card-confirm">
@@ -130,6 +134,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
               <div className="entry-card-actions">
                 {!confirming ? (
                   <>
+                    <button type="button" className="entry-card-action-btn entry-card-share-copy" disabled={!canReleaseLetter(entry)} onClick={() => { setReleasing(true); setReplying(false); }}>Release this letter</button>
                     <button
                       className="entry-card-action-btn"
                       onClick={() => setSharing(true)}
@@ -155,7 +160,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
                 ) : (
                   <div className="entry-card-confirm">
                     <span className="entry-card-confirm-text">
-                      let this go?
+                      Delete this letter?
                     </span>
                     <button
                       className="entry-card-confirm-yes"
@@ -224,6 +229,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
         )}
       </div>
 
+      {releasing && <ReleaseLetterDialog entry={entry} onClose={closeRelease} />}
       {sharing && <ShareCard entry={entry} onClose={() => setSharing(false)} />}
     </>
   );

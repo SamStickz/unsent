@@ -1,7 +1,10 @@
+import { isPostVisible } from "../lib/safetyStore";
+import { useFeedScroll } from "../lib/useFeedScroll";
+import { postPath, rememberFeedPosition } from "../lib/conversationNavigation";
 import { useDraftField } from "../lib/drafts";
 import { usePostPreferences } from "../lib/postPreferences";
 import { useState, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import PostCard from "../components/PostCard";
 import AliasAvatar from "../components/AliasAvatar";
 import Icon from "../components/Icon";
@@ -31,7 +34,8 @@ export default function TheVoid({ home = false }) {
   const explorePath = "/app/void";
   const carousel = useRef(null);
   const composer = useRef(null);
-  const [openThread, setOpenThread] = useState(null);
+  const location = useLocation();
+  const source = location.pathname + location.search;
   const requestedMood = searchParams.get("feeling");
   const feedMood = !home && MOODS.includes(requestedMood) ? requestedMood : "all";
   const setFeedMood = value => {
@@ -41,7 +45,9 @@ export default function TheVoid({ home = false }) {
   };
   const [activePrompt, setActivePrompt] = useState(0);
   const [error, setError] = useState("");
-  const [sort, setSort] = useState(home ? "highlights" : "latest");
+  const requestedSort = searchParams.get("sort");
+  const sort = (home ? ["highlights", "latest", "own"] : ["latest", "felt"]).includes(requestedSort) ? requestedSort : home ? "highlights" : "latest";
+  const setSort = value => { const next = new URLSearchParams(searchParams); next.set("sort", value); setSearchParams(next, { replace: true }); };
   const search = searchParams.get("q") || "";
   const setSearch = value => { const next = new URLSearchParams(searchParams); if (value) next.set("q", value); else next.delete("q"); setSearchParams(next, { replace: true }); };
   const [expandedPrompts, setExpandedPrompts] = useState(false);
@@ -49,6 +55,7 @@ export default function TheVoid({ home = false }) {
   const [loadingName, setLoadingName] = useState(true);
   const [posts, setPosts] = useState([]);
   const [loadingPosts, setLoadingPosts] = useState(true);
+  useFeedScroll(!loadingPosts);
   const [content, setContent] = useDraftField("void.content", "");
   const [mood, setMood] = useDraftField("void.mood", null);
   const [posting, setPosting] = useState(false);
@@ -87,7 +94,7 @@ export default function TheVoid({ home = false }) {
     try {
       const post = await mockFeed.create({ content, mood });
       setPosts(previous => [post, ...previous]);
-      setContent(""); setMood(null); setComposing(false); setSearchParams(new URLSearchParams(), { replace: true }); setSort("latest");
+      setContent(""); setMood(null); setComposing(false); setSearchParams(new URLSearchParams(home ? "sort=latest" : ""), { replace: true });
     } catch { setError("Your words weren’t added. They’re still here — please try again."); }
     finally { setPosting(false); }
   };
@@ -101,14 +108,11 @@ export default function TheVoid({ home = false }) {
     } catch { setError("That reaction didn’t save. Please try again."); }
     finally { setReacting(previous => { const next = new Set(previous); next.delete(post.id); return next; }); }
   };
-  const visiblePosts = posts.filter(post => !preferences.hidden.has(post.id) && !preferences.muted.has(post.void_name));
+  const visiblePosts = posts.filter(post => isPostVisible(post, preferences));
+  const controlsEmpty = posts.length > 0 && visiblePosts.length === 0;
   const featuredPosts = [...visiblePosts].filter(post => !post.is_own && post.reply_count > 0).sort((a, b) => b.reply_count - a.reply_count).slice(0, 2);
   const homePosts = sort === "own" ? visiblePosts.filter(post => post.is_own) : sort === "highlights" ? [...visiblePosts].sort((a, b) => Number(!!b.is_own) - Number(!!a.is_own) || b.me_too - a.me_too).slice(0, 6) : visiblePosts;
   const filteredPosts = (home ? homePosts : visiblePosts).filter(post => (feedMood === "all" || post.mood === feedMood) && `${post.content} ${post.void_name}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === "felt" ? b.me_too - a.me_too : sort === "highlights" ? 0 : new Date(b.created_at) - new Date(a.created_at));
-  const openFeatured = id => {
-    setSort("latest"); setOpenThread(id);
-    requestAnimationFrame(() => document.getElementById(`post-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
-  };
 
   const openComposer = () => {
     setComposing(true);
@@ -120,16 +124,16 @@ export default function TheVoid({ home = false }) {
   return <div className={`social-feed ${home ? "home-feed" : "explore-feed"}`}>
     <div className="social-layout"><div className="social-main">
       <header className="feed-heading"><div><span className="eyebrow">{home ? "YOUR FRONT PAGE" : "EVERY FEELING HAS A PLACE"}</span><h1>{home ? "A little less alone." : "The Void"}</h1><p>{home ? "Good words. Familiar feelings. A corner of your own." : "Find a voice that sounds a little like yours."}</p></div>{home && <Link className="quiet-link" to={explorePath}>Explore <Icon name="arrow" size={15} /></Link>}</header>
-      {!home && <section className="feeling-directory" aria-label="Discover feelings"><div className="search-field"><Icon name="search" /><label className="sr-only" htmlFor="void-search">Search The Void</label><input id="void-search" type="search" placeholder="A word, a feeling, a familiar thought…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="topic-grid">{["missing you", "finding peace", "letting go", "grateful now"].map((item, index) => <button key={item} className={`topic-card topic-${index}`} aria-pressed={feedMood === item} onClick={() => setFeedMood(feedMood === item ? "all" : item)}><span className="topic-orbit" aria-hidden="true"><i /><i /></span><strong>{item}</strong><small>{posts.filter(post => post.mood === item).length} conversations <Icon name="up" size={13} /></small></button>)}</div></section>}
+      {!home && <section className="feeling-directory" aria-label="Discover feelings"><div className="search-field"><Icon name="search" /><label className="sr-only" htmlFor="void-search">Search The Void</label><input id="void-search" type="search" placeholder="A word, a feeling, a familiar thought…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="topic-grid">{["missing you", "finding peace", "letting go", "grateful now"].map((item, index) => <button key={item} className={`topic-card topic-${index}`} aria-pressed={feedMood === item} onClick={() => setFeedMood(feedMood === item ? "all" : item)}><span className="topic-orbit" aria-hidden="true"><i /><i /></span><strong>{item}</strong><small>{visiblePosts.filter(post => post.mood === item).length} conversations <Icon name="up" size={13} /></small></button>)}</div></section>}
       <section className={`composer ${composing ? "composer-open" : ""}`} aria-label="Anonymous post" ref={composer}>
-        {!composing ? <button className="composer-trigger" onClick={openComposer}><AliasAvatar alias={voidName} size={34} /><span>{content.trim() ? "Continue your draft" : `What’s on your mind, ${voidName?.split(" ")[0]}?`}</span><span className="composer-plus"><Icon name="plus" size={17} /></span></button> : <><div className="composer-heading"><div><span className="eyebrow">A LITTLE RELEASE</span><h2>Put it into words.</h2></div><button className="icon-button" aria-label="Collapse draft" disabled={posting} onClick={() => setComposing(false)}><Icon name="close" /></button></div><label htmlFor="void-content" className="sr-only">Your anonymous post</label><textarea id="void-content" value={content} onChange={event => setContent(event.target.value)} placeholder={PROMPTS[activePrompt][1]} autoFocus /><span className="field-caption">How does it feel?</span><div className="mood-options">{MOODS.map(item => <button key={item} aria-pressed={mood === item} onClick={() => setMood(mood === item ? null : item)}>{item}</button>)}</div><div className="composer-footer"><span>Shared as <b>{voidName}</b><small>Demo posts and unfinished drafts reset on reload.</small></span><button className="primary-button" disabled={!content.trim() || posting} onClick={handlePost}>{posting ? "Posting…" : "Post to The Void"}<Icon name="arrow" size={16} /></button></div></>}
+        {!composing ? <button className="composer-trigger" onClick={openComposer}><AliasAvatar alias={voidName} size={34} /><span>{content.trim() ? "Continue your draft" : `What’s on your mind, ${voidName?.split(" ")[0]}?`}</span><span className="composer-plus"><Icon name="plus" size={17} /></span></button> : <><div className="composer-heading"><div><span className="eyebrow">A LITTLE RELEASE</span><h2>Put it into words.</h2></div><button className="icon-button" aria-label="Collapse draft" disabled={posting} onClick={() => setComposing(false)}><Icon name="close" /></button></div><label htmlFor="void-content" className="sr-only">Your anonymous post</label><textarea id="void-content" value={content} onChange={event => setContent(event.target.value)} placeholder={PROMPTS[activePrompt][1]} autoFocus /><span className="field-caption">How does it feel?</span><div className="mood-options">{MOODS.map(item => <button key={item} aria-pressed={mood === item} onClick={() => setMood(mood === item ? null : item)}>{item}</button>)}</div><div className="composer-footer"><span>Shared as <b>{voidName}</b><small>Demo posts reset on reload. Drafts stay in this browser tab.</small></span><button className="primary-button" disabled={!content.trim() || posting} onClick={handlePost}>{posting ? "Posting…" : "Post to The Void"}<Icon name="arrow" size={16} /></button></div></>}
       </section>
-      {home && <section className="featured-section" aria-label="Featured conversations"><div className="section-caption"><h2>Worth a moment</h2><span>Conversations to sit with</span></div><div className="featured-row">{featuredPosts.map(post => <button className="featured-note" key={post.id} onClick={() => openFeatured(post.id)}><span className="featured-category"><i />{post.mood}</span><p>{post.content.split("\n")[0]}</p><span className="featured-note-footer">{post.void_name}<span><Icon name="message" size={12} />{post.reply_count}</span></span></button>)}</div></section>}
+      {home && <section className="featured-section" aria-label="Featured conversations"><div className="section-caption"><h2>Worth a moment</h2><span>Conversations to sit with</span></div><div className="featured-row">{featuredPosts.map(post => <Link className="featured-note" key={post.id} to={postPath(post.id)} state={{ from: source }} onClick={() => rememberFeedPosition(source, window.scrollY)}><span className="featured-category"><i />{post.mood}</span><p>{post.content.split("\n")[0]}</p><span className="featured-note-footer">{post.void_name}<span><Icon name="message" size={12} />{post.reply_count}</span></span></Link>)}</div></section>}
       {home && <section className="prompt-section" aria-label="Writing prompts"><button className="prompt-toggle" aria-expanded={expandedPrompts} onClick={() => setExpandedPrompts(value => !value)}><Icon name="spark" size={15} /><span>Not sure where to start?</span><b>{expandedPrompts ? "Close prompts" : "Try a prompt"}</b><Icon name="arrow" size={14} /></button>{expandedPrompts && <><div className="prompt-carousel" ref={carousel} onScroll={event => { const cards = [...event.currentTarget.children]; if (cards.length) setActivePrompt(Math.min(cards.length - 1, Math.round(event.currentTarget.scrollLeft / (cards[0].offsetWidth + 12)))); }}>{PROMPTS.map(([label, text], index) => <button key={label} className="prompt-card" onClick={() => { setActivePrompt(index); openComposer(); }}><span className="eyebrow">{label}</span><p>{text}</p><span>Write from here <Icon name="up" size={16} /></span></button>)}</div><div className="carousel-dots">{PROMPTS.map(([label], index) => <button key={label} aria-label={`Show prompt ${index + 1}`} aria-current={activePrompt === index ? "true" : undefined} onClick={() => { const card = carousel.current.children[index]; carousel.current.scrollTo({ left: card.offsetLeft - carousel.current.children[0].offsetLeft, behavior: "smooth" }); }} />)}</div></> }</section>}
       {error && <p className="inline-error" role="alert">{error}</p>}
       <section className="feed-list" aria-label="Posts from The Void"><div className="feed-toolbar"><div role="group" aria-label={home ? "Home feed" : "Sort posts"}>{(home ? [["highlights", "Highlights"], ["latest", "Latest"], ["own", "My posts"]] : [["latest", "Latest"], ["felt", "Most felt"]]).map(([value, label]) => <button key={value} aria-pressed={sort === value} onClick={() => setSort(value)}>{label}</button>)}</div><span>{filteredPosts.length} posts</span></div>
       {!home && <div className="feed-filters" aria-label="Filter posts by feeling"><button aria-pressed={feedMood === "all"} onClick={() => setFeedMood("all")}>All feelings</button>{MOODS.map(item => <button key={item} aria-pressed={feedMood === item} onClick={() => setFeedMood(item)}>{item}</button>)}</div>}
-      {loadingPosts ? <p className="feed-status" role="status">Listening…</p> : filteredPosts.length === 0 ? <div className="feed-empty"><Icon name="message" size={30} /><h2>{home && sort === "own" ? "Your first words belong here." : "No words found, just yet."}</h2><p>{home ? "You don’t have to find the perfect way to say it." : "Try another feeling or a different search."}</p><button className="quiet-link" onClick={() => { if (home) openComposer(); else { const next = new URLSearchParams(); setSearchParams(next, { replace: true }); } }}>{home ? "Write a post" : "Clear filters"}<Icon name="arrow" size={15} /></button></div> : filteredPosts.map(post => <PostCard key={post.id} post={post} reacted={myMeToos.has(post.id)} reacting={reacting.has(post.id)} onReact={handleMeToo} threadOpen={openThread === post.id} onThread={() => setOpenThread(openThread === post.id ? null : post.id)} onReplyCount={count => setPosts(previous => previous.map(item => item.id === post.id ? { ...item, reply_count: count } : item))} />)}
+      {loadingPosts ? <p className="feed-status" role="status">Listening…</p> : filteredPosts.length === 0 ? <div className="feed-empty"><Icon name="message" size={30} /><h2>{controlsEmpty ? "Your feed is quiet." : home && sort === "own" ? "Your first words belong here." : "No words found, just yet."}</h2><p>{controlsEmpty ? "Your feed controls are hiding the available posts. You can review them in Profile." : home ? "You don’t have to find the perfect way to say it." : "Try another feeling or a different search."}</p>{controlsEmpty ? <Link className="quiet-link" to="/app/safety">Manage controls<Icon name="arrow" size={15} /></Link> : <button className="quiet-link" onClick={() => { if (home) openComposer(); else { const next = new URLSearchParams(); setSearchParams(next, { replace: true }); } }}>{home ? "Write a post" : "Clear filters"}<Icon name="arrow" size={15} /></button>}</div> : filteredPosts.map(post => <PostCard key={post.id} post={post} reacted={myMeToos.has(post.id)} reacting={reacting.has(post.id)} onReact={handleMeToo} />)}
       </section><p className="feed-end">You’re all caught up. Take a little of the quiet with you.</p><p className="demo-note">Demo content · Posts and replies reset on reload.</p>
     </div><aside className="feed-sidebar" aria-label="Your quiet corner"><section className="aside-welcome"><span className="aside-emblem" aria-hidden="true"><Icon name="message" size={23} /></span><span className="eyebrow">A PLACE FOR THE UNSPOKEN</span><h2>Different lives.<br /><em>Familiar feelings.</em></h2><p>The words you never sent might be the words someone else needs to hear.</p><button className="primary-button" onClick={openComposer}>Leave a thought <Icon name="plus" size={16} /></button><span className="aside-footnote">Real feelings. No real names.</span></section>
     <section className="aside-block"><div className="section-caption"><h2>{home ? "Find your corner" : "All the feelings"}</h2><Icon name="spark" size={14} /></div><div className="feeling-links">{MOODS.map((item, index) => <Link key={item} to={`${explorePath}?feeling=${encodeURIComponent(item)}`} aria-current={!home && feedMood === item ? "true" : undefined}><span className={`feeling-dot tone-${index % 4}`} /><span>{item}</span><Icon name="up" size={13} /></Link>)}</div></section>

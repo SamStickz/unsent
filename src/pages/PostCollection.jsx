@@ -1,3 +1,5 @@
+import { isPostVisible } from "../lib/safetyStore";
+import { useFeedScroll } from "../lib/useFeedScroll";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { mockFeed } from "../lib/mockFeed";
@@ -9,7 +11,7 @@ export default function PostCollection({ own = false }) {
   const preferences = usePostPreferences();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [thread, setThread] = useState(null);
+  useFeedScroll(!!data);
   const [reacting, setReacting] = useState(new Set());
   useEffect(() => {
     let active = true;
@@ -25,12 +27,14 @@ export default function PostCollection({ own = false }) {
     } catch { setError("Couldn’t save that reaction. Please try again."); }
     finally { setReacting(previous => { const next = new Set(previous); next.delete(post.id); return next; }); }
   };
-  const posts = data?.posts.filter(post => (own ? post.is_own : preferences.saved.has(post.id)) && !preferences.hidden.has(post.id) && !preferences.muted.has(post.void_name)) || [];
+  const selectedPosts = data?.posts.filter(post => own ? post.is_own : preferences.saved.has(post.id)) || [];
+  const posts = selectedPosts.filter(post => isPostVisible(post, preferences));
+  const controlsEmpty = selectedPosts.length > 0 && !posts.length;
   return <div className="collection-page">
     <Link to="/app/profile" className="quiet-link">← Your space</Link>
     <header className="collection-heading"><span className="eyebrow">{own ? "SHARED UNDER YOUR ALIAS" : "YOUR BOOKMARKS"}</span><h1>{own ? "Your Void posts" : "Saved posts"}</h1><p>{own ? "The thoughts you chose to share with The Void." : "Voices you want to come back to. Private letters live in Keep."}</p></header>
     <p className="collection-demo">Demo activity stays in this tab until reload.</p>
     {error && <p role="alert" className="inline-error">{error}</p>}
-    {!data && !error ? <p role="status">Gathering your words…</p> : posts.length ? posts.map(post => <PostCard key={post.id} post={post} reacted={data.reactions.has(post.id)} reacting={reacting.has(post.id)} onReact={react} threadOpen={thread === post.id} onThread={() => setThread(thread === post.id ? null : post.id)} onReplyCount={count => setData(previous => ({ ...previous, posts: previous.posts.map(item => item.id === post.id ? { ...item, reply_count: count } : item) }))} />) : !error && <div className="feed-empty"><Icon name={own ? "message" : "bookmark"} size={30} /><h2>{own ? "Your first thought starts here." : "Something worth returning to."}</h2><p>{own ? "Post a thought to The Void under your generated alias." : "Tap Save on any Void post to find it here."}</p><Link className="primary-button" to={own ? "/app/void?compose=1" : "/app/void"}>{own ? "Post to The Void" : "Explore The Void"}<Icon name="arrow" size={16} /></Link></div>}
+    {!data && !error ? <p role="status">Gathering your words…</p> : posts.length ? posts.map(post => <PostCard key={post.id} post={post} reacted={data.reactions.has(post.id)} reacting={reacting.has(post.id)} onReact={react} />) : !error && <div className="feed-empty"><Icon name={own ? "message" : "bookmark"} size={30} /><h2>{controlsEmpty ? "These posts are hidden by your controls." : own ? "Your first thought starts here." : "Something worth returning to."}</h2><p>{controlsEmpty ? "Your posts and bookmarks haven’t been removed. Review hidden posts, muted voices, and blocked aliases to see them again." : own ? "Post a thought to The Void under your generated alias." : "Tap Save on any Void post to find it here."}</p><Link className="primary-button" to={controlsEmpty ? "/app/safety" : own ? "/app/void?compose=1" : "/app/void"}>{controlsEmpty ? "Manage controls" : own ? "Post to The Void" : "Explore The Void"}<Icon name="arrow" size={16} /></Link></div>}
   </div>;
 }

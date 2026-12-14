@@ -10,7 +10,7 @@ import { useLang } from "../lib/LangContext";
 export default function NewEntry() {
   const [searchParams] = useSearchParams();
   const writingPrompt = searchParams.get("prompt");
-  const [content, setContent] = useDraftField("letter.content", "");
+  const [content, setContent, draftStatus] = useDraftField("letter.content", "");
   const [recipient, setRecipient] = useDraftField("letter.recipient", "");
   const [mood, setMood] = useDraftField("letter.mood", null);
   const [sealed, setSealed] = useDraftField("letter.sealed", false);
@@ -255,7 +255,7 @@ export default function NewEntry() {
         )}
 
         {saveError && <p role="alert" className="letter-save-error">{saveError}</p>}
-        <p className="draft-note">Unfinished words stay here as you move around the app. Refreshing or signing out clears the draft.</p>
+        <p className="draft-note">{content.trim() ? (draftStatus === "memory" ? "Draft kept in memory. Browser storage is unavailable; refreshing may lose these words." : "Draft saved in this browser tab. It will be here after a refresh.") : "Unfinished words are saved in this browser tab. They are not synced across devices."} Signing out clears your drafts.</p>
         <div className="entry-footer">
           <span className="entry-char-count">
             {content.length > 0 ? `${content.length} characters` : ""}

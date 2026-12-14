@@ -1,8 +1,11 @@
+import { setPostPreferenceOwner } from "../lib/postPreferences";
+import { setDraftOwner } from "../lib/drafts";
+import RequireAlias from "./RequireAlias";
 import { supabase } from "../lib/supabase";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
-export default function RequireAuth({ children }) {
+export default function RequireAuth({ children, requireAlias = true }) {
   const [auth, setAuth] = useState({ loading: true, user: null });
   const location = useLocation();
   useEffect(() => {
@@ -11,12 +14,12 @@ export default function RequireAuth({ children }) {
     const initialRevision = revision;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       revision++;
-      if (active) setAuth({ loading: false, user: session?.user || null });
+      if (active) { setDraftOwner(session?.user?.id || null); setPostPreferenceOwner(session?.user?.id || null); setAuth({ loading: false, user: session?.user || null }); }
     });
     supabase.auth.getSession().then(({ data, error }) => {
-      if (active && revision === initialRevision) setAuth({ loading: false, user: error ? null : data.session?.user || null });
+      if (active && revision === initialRevision) { const user = error ? null : data.session?.user || null; setDraftOwner(user?.id || null); setPostPreferenceOwner(user?.id || null); setAuth({ loading: false, user }); }
     }).catch(() => {
-      if (active && revision === initialRevision) setAuth({ loading: false, user: null });
+      if (active && revision === initialRevision) { setDraftOwner(null); setPostPreferenceOwner(null); setAuth({ loading: false, user: null }); }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
@@ -56,5 +59,5 @@ export default function RequireAuth({ children }) {
     );
 
   if (!auth.user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  return children;
+  return requireAlias ? <RequireAlias user={auth.user}>{children}</RequireAlias> : children;
 }

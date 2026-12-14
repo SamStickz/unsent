@@ -618,3 +618,22 @@
  .entry-card-confirm { flex-wrap:wrap; }
  .entry-footer { align-items:center; }
 }
+
+.keep-tools { border:1px solid var(--border); border-radius:15px; background:var(--surface); padding:18px; margin:0 0 24px; }
+.keep-search { display:flex; align-items:center; gap:10px; border:1px solid var(--border); border-radius:10px; padding:0 12px; color:var(--muted); }
+.keep-search input { border:0; background:transparent; color:var(--ink); font-size:16px; padding:13px 0; width:100%; min-width:0; }
+.keep-search:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.keep-search input:focus { outline:none; }
+.keep-filter-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:15px; }
+.keep-filter-row label { display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--muted); min-width:0; }
+.keep-filter-row select { width:100%; min-width:0; min-height:44px; border:1px solid var(--border); background:var(--bg); color:var(--ink); border-radius:8px; font-size:14px; padding:8px; }
+.keep-tools-footer { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-top:12px; }
+.keep-tools-footer>.quiet-link { min-height:44px; }
+.keep-export { position:relative; font-size:13px; }
+.keep-export summary { cursor:pointer; color:var(--accent); padding:12px 0; }
+.keep-export>div { position:absolute; right:0; top:100%; width:min(285px,75vw); z-index:5; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 8px 30px var(--shadow); padding:15px; }
+.keep-export p,.keep-export-message { color:var(--muted); font-size:12px; line-height:1.8; }
+.keep-export button { display:block; width:100%; text-align:left; min-height:44px; padding:10px 0; border:0; background:transparent; color:var(--ink); }
+.keep-export button:hover { color:var(--accent); }
+.list-empty>p { color:var(--muted); font-size:14px; line-height:1.8; margin:12px 0 20px; text-align:center; }
+@media(max-width:600px) { .keep-filter-row { grid-template-columns:1fr 1fr; }.keep-filter-row>label:last-child { grid-column:1/-1; }.keep-filter-row select { font-size:16px; }.keep-tools { padding:15px; } }

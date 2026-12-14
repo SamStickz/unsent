@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { draftStore } from "./draftStore";
 
-// Keep unfinished words across navigation without storing them on disk.
-const drafts = new Map();
+// Account-scoped, browser-tab drafts. Nothing is sent to the writing backend.
 export function useDraftField(key, fallback) {
-  const [value, setValue] = useState(() => drafts.has(key) ? drafts.get(key) : fallback);
+  const [value, setValue] = useState(() => draftStore.read(key, fallback));
+  const [status, setStatus] = useState(() => draftStore.persisted(key) ? "saved" : "memory");
   const update = next => {
-    drafts.set(key, next);
+    setStatus(draftStore.write(key, next) ? "saved" : "memory");
     setValue(next);
   };
-  return [value, update];
+  return [value, update, status];
 }
-export function clearDrafts() { drafts.clear(); }
+export function clearDrafts() { draftStore.clear(); }
+export function setDraftOwner(id) { draftStore.setOwner(id); }

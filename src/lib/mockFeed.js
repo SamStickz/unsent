@@ -23,31 +23,42 @@ const threads = new Map([
   ["demo-4", [{ id: "reply-4", void_name: "soft rain", content: "Sending this to my friend who keeps showing up, too.", created_at: new Date(seededAt - 900000).toISOString() }]],
 ]);
 posts.forEach(post => { post.reply_count = threads.get(post.id)?.length || 0; });
-let alias;
-function getAlias() {
-  if (alias) return alias;
-  try { alias = sessionStorage.getItem("unsent_preview_alias"); } catch { /* Session storage is optional. */ }
-  if (!alias) {
-    const adjectives = ["quiet", "gentle", "wandering", "tender", "soft", "still"];
-    const nouns = ["ember", "orbit", "river", "echo", "moon", "tide"];
-    alias = `${adjectives[Math.floor(Math.random() * adjectives.length)]} ${nouns[Math.floor(Math.random() * nouns.length)]}`;
-    try { sessionStorage.setItem("unsent_preview_alias", alias); } catch { /* Keep it in memory. */ }
+let alias = "";
+let identityUserId = null;
+export function setMockIdentity(userId, selectedAlias) {
+  if (identityUserId && identityUserId !== userId) {
+    posts = posts.filter(post => !post.is_own);
+    reactions.clear();
   }
+  identityUserId = userId;
+  alias = selectedAlias || "";
+}
+function getAlias() {
+  if (!identityUserId || !alias) throw new Error("Choose your account alias before entering The Void.");
   return alias;
 }
 export const mockFeed = {
   async load() { return { alias: getAlias(), posts: posts.map(post => ({ ...post })), reactions: new Set(reactions) }; },
+  async loadPost(id) {
+    const identity = getAlias();
+    const post = posts.find(item => item.id === id);
+    return post ? { alias: identity, post: { ...post }, reactions: new Set(reactions) } : null;
+  },
   async create({ content, mood }) {
     if (!content.trim()) throw new Error("Write something first.");
     const post = { id: `preview-${crypto.randomUUID()}`, is_own: true, reply_count: 0, void_name: getAlias(), content: content.trim(), mood: mood || null, me_too: 0, created_at: new Date().toISOString() };
     posts = [post, ...posts];
     return { ...post };
   },
-  async loadThread(id) { return (threads.get(id) || []).map(reply => ({ ...reply })); },
+  async loadThread(id) {
+    getAlias();
+    if (!posts.some(post => post.id === id)) throw new Error("Post not found.");
+    return (threads.get(id) || []).map(reply => ({ ...reply }));
+  },
   async reply(id, content) {
     const post = posts.find(item => item.id === id);
     if (!post || !content.trim()) throw new Error("A post and some words are required.");
-    const reply = { id: `reply-${crypto.randomUUID()}`, void_name: getAlias(), content: content.trim(), created_at: new Date().toISOString() };
+    const reply = { id: `reply-${crypto.randomUUID()}`, is_own: true, void_name: getAlias(), content: content.trim(), created_at: new Date().toISOString() };
     const thread = [...(threads.get(id) || []), reply];
     threads.set(id, thread);
     post.reply_count = thread.length;

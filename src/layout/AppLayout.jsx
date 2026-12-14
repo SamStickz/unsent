@@ -1,6 +1,7 @@
+import SafetyProvider from "../components/SafetyProvider";
 import { useMobileKeyboard } from "../lib/useMobileKeyboard";
 import Brand from "../components/Brand";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { selectionFeedback } from "../lib/native";
 import { useLang } from "../lib/LangContext";
@@ -24,8 +25,8 @@ export default function AppLayout() {
   useMobileKeyboard();
   const navigate = useNavigate();
   const location = useLocation();
-  useEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [location.pathname]);
-  const tabs = baseTabs.map(tab => ({ ...tab, end: true }));
+  useLayoutEffect(() => { window.scrollTo({ top: 0, left: 0, behavior: "instant" }); }, [location.pathname]);
+  const tabs = baseTabs.map(tab => ({ ...tab, end: tab.to !== "/app/void" }));
   const { lang, chooseLang } = useLang();
   const [menuOpen, setMenuOpen] = useState(false);
   const drawer = useRef(null);
@@ -59,13 +60,13 @@ export default function AppLayout() {
     };
   }, [menuOpen]);
   return (
-    <div className="app-root">
+    <SafetyProvider><div className="app-root">
       <header className="app-header" inert={menuOpen}><div className="app-header-inner"><div className="header-leading">
         <button ref={trigger} className="icon-button menu-trigger" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen} aria-controls="app-drawer"><Icon name="menu" size={22} /></button>
         <NavLink to="/app/home" className="app-brand" aria-label="Unsent home"><Brand /></NavLink>
       </div><form className="header-search" onSubmit={event => { event.preventDefault(); const query = new FormData(event.currentTarget).get("q").trim(); navigate(`/app/void${query ? `?q=${encodeURIComponent(query)}` : ""}`); }}><Icon name="search" size={17} /><label className="sr-only" htmlFor="global-search">Search The Void</label><input id="global-search" name="q" key={location.search} defaultValue={new URLSearchParams(location.search).get("q") || ""} placeholder="Find a familiar feeling" type="search" /></form><div className="header-actions"><NavLink className="header-create" aria-label="Post to The Void" to="/app/void?compose=1" onClick={() => { if (location.pathname === "/app/void") window.dispatchEvent(new Event("unsent:compose")); }}><Icon name="plus" size={17} /><span>Post to The Void</span></NavLink><ThemeToggle /><NavLink className="header-profile" to="/app/profile" aria-label="Your profile"><NavIcon name="profile" /></NavLink></div></div></header>
-      <nav className="desktop-rail" aria-label="Desktop navigation" inert={menuOpen}><span className="rail-label">COMMUNITY</span>{tabs.slice(0, 2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label}</span></NavLink>)}<span className="rail-label rail-personal">JUST FOR YOU</span>{tabs.slice(2).map(tab => <NavLink key={tab.to} to={tab.to} end onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label === "Keep" ? "Keep for Future" : tab.label}</span></NavLink>)}<div className="rail-note"><Icon name="lock" size={18} /><p>Some words are<br />only for you.</p><NavLink to="/app">Write a letter <Icon name="arrow" size={13} /></NavLink></div></nav>
-      <main className="app-main" inert={menuOpen}><Outlet /></main>
+      <nav className="desktop-rail" aria-label="Desktop navigation" inert={menuOpen}><span className="rail-label">COMMUNITY</span>{tabs.slice(0, 2).map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label}</span></NavLink>)}<span className="rail-label rail-personal">JUST FOR YOU</span>{tabs.slice(2).map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback}><NavIcon name={tab.icon} /><span>{tab.label === "Keep" ? "Keep for Future" : tab.label}</span></NavLink>)}<div className="rail-note"><Icon name="lock" size={18} /><p>Some words are<br />only for you.</p><NavLink to="/app">Write a letter <Icon name="arrow" size={13} /></NavLink></div></nav>
+      <main id="app-main" className="app-main" tabIndex={-1} inert={menuOpen}><Outlet /></main>
       <nav className="bottom-tabs" aria-label="Main navigation" inert={menuOpen}>
         {tabs.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} onClick={selectionFeedback} className={({ isActive }) => `bottom-tab ${tab.icon === "write" ? "write-tab" : ""} ${isActive ? "active" : ""}`}><span className="tab-icon"><NavIcon name={tab.icon} /></span><span className="tab-label">{tab.label}</span></NavLink>)}
       </nav>
@@ -80,6 +81,6 @@ export default function AppLayout() {
           <LogoutButton />
         </aside>
       </div>}
-    </div>
+    </div></SafetyProvider>
   );
 }

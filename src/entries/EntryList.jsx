@@ -1,7 +1,8 @@
+import { createWritingExport, downloadWriting, filterLetters, isLetterSealed } from "../lib/keptWriting";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
 import "../styles/letters.css";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import EntryCard from "./EntryCard";
 import { useLang } from "../lib/LangContext";
@@ -19,6 +20,13 @@ const MOOD_COLORS = {
 };
 
 export default function EntryList() {
+  const [query, setQuery] = useState("");
+  const [filterMood, setFilterMood] = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [exportMessage, setExportMessage] = useState("");
   const [entries, setEntries] = useState([]);
   const { t } = useLang();
   const [replies, setReplies] = useState({});
@@ -42,13 +50,17 @@ export default function EntryList() {
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
     const fetchEntries = async () => {
+      try {
       const { data, error } = await supabase
         .from("entries")
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
-      if (!error && data) {
+      if (!active) return;
+      if (error) throw error;
+      if (data) {
         const topLevel = data.filter((e) => !e.is_reply);
         const replyEntries = data.filter((e) => e.is_reply);
         const replyMap = {};
@@ -59,7 +71,7 @@ export default function EntryList() {
         setEntries(topLevel);
         setReplies(replyMap);
         const today = new Date();
-        const match = topLevel.find((e) => {
+        const match = topLevel.filter(entry => !isLetterSealed(entry)).find((e) => {
           const d = new Date(e.created_at);
           return (
             d.getMonth() === today.getMonth() &&
@@ -68,7 +80,7 @@ export default function EntryList() {
           );
         });
         if (match) setOnThisDay(match);
-        const anniv = topLevel.find((e) => {
+        const anniv = topLevel.filter(entry => !isLetterSealed(entry)).find((e) => {
           const d = new Date(e.created_at);
           const yearDiff = today.getFullYear() - d.getFullYear();
           return (
@@ -79,10 +91,12 @@ export default function EntryList() {
         });
         if (anniv) setAnniversary(anniv);
       }
-      setLoading(false);
+      } catch { if (active) setLoadError("Couldn’t load your letters. Please try again."); }
+      finally { if (active) setLoading(false); }
     };
     fetchEntries();
-  }, [user]);
+    return () => { active = false; };
+  }, [user, attempt]);
 
   const handleDelete = (id) => {
     setEntries((prev) => prev.filter((e) => e.id !== id));
@@ -95,6 +109,14 @@ export default function EntryList() {
       ...prev,
       [newReply.parent_id]: [...(prev[newReply.parent_id] || []), newReply],
     }));
+  };
+
+  const filteredEntries = filterLetters(entries, { query, mood: filterMood, status: filterStatus, sort });
+  const readableCount = filteredEntries.filter(entry => !isLetterSealed(entry)).length;
+  const clearFilters = () => { setQuery(""); setFilterMood("all"); setFilterStatus("all"); setSort("newest"); };
+  const exportLetters = format => {
+    try { downloadWriting(createWritingExport(filteredEntries, replies, format)); setExportMessage("Your download is ready."); }
+    catch { setExportMessage("Couldn’t prepare the download. Try again."); }
   };
 
   const yearsAgo = (ts) => {
@@ -145,6 +167,13 @@ export default function EntryList() {
           </p>
         <div className="keep-header-actions"><span className="letters-privacy"><Icon name="lock" size={15} /> Only you can read your letters</span><Link className="primary-button" to="/app"><Icon name="plus" size={16} /> New letter</Link></div></div>
 
+        <section className="keep-tools" aria-label="Find your letters">
+          <label className="keep-search" htmlFor="keep-search"><Icon name="search" size={18} /><span className="sr-only">Search your letters</span><input id="keep-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search words or a recipient…" /></label>
+          <div className="keep-filter-row"><label htmlFor="keep-feeling">Feeling<select id="keep-feeling" value={filterMood} onChange={event => setFilterMood(event.target.value)}><option value="all">All feelings</option>{[...new Set(entries.map(entry => entry.mood).filter(Boolean))].sort().map(mood => <option key={mood}>{mood}</option>)}</select></label><label htmlFor="keep-status">Letter type<select id="keep-status" value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">All letters</option><option value="readable">Ready to read</option><option value="sealed">Sealed capsules</option></select></label><label htmlFor="keep-sort">Order<select id="keep-sort" value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>
+          <div className="keep-tools-footer"><button className="quiet-link" onClick={clearFilters} disabled={!query && filterMood === "all" && filterStatus === "all" && sort === "newest"}>Clear filters</button><details className="keep-export"><summary>Export results</summary><div><p>Download {readableCount} readable {readableCount === 1 ? "letter" : "letters"} and their reflections. Sealed letters are excluded.</p><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("txt")}>Plain text (.txt)</button><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("json")}>JSON (.json)</button></div></details></div>
+          {exportMessage && <p className="keep-export-message" role="status">{exportMessage}</p>}
+        </section>
+
         {!loading && moodEntries.length > 0 && (
           <div className="mood-map">
             <span className="mood-map-label">how you've been feeling</span>
@@ -169,8 +198,8 @@ export default function EntryList() {
               <div className="mood-timeline">
                 <div className="mood-timeline-inner">
                   {moodTimeline.map((point, i) => (
-                    <>
-                      <div key={point.month} className="mood-timeline-col">
+                    <Fragment key={point.month}>
+                      <div className="mood-timeline-col">
                         <div
                           className="mood-timeline-dot"
                           style={{
@@ -186,7 +215,7 @@ export default function EntryList() {
                       {i < moodTimeline.length - 1 && (
                         <div key={`line-${i}`} className="mood-timeline-line" />
                       )}
-                    </>
+                    </Fragment>
                   ))}
                 </div>
               </div>
@@ -229,8 +258,8 @@ export default function EntryList() {
           </div>
         )}
 
-        {loading ? (
-          <p className="list-loading">gathering your words…</p>
+        {loadError ? <div className="list-empty"><p role="alert">{loadError}</p><button className="primary-button" onClick={() => { setLoading(true); setLoadError(""); setAttempt(value => value + 1); }}>Try again</button></div> : loading ? (
+          <p className="list-loading" role="status">gathering your words…</p>
         ) : entries.length === 0 ? (
           <div className="list-empty">
             <div className="list-empty-line" />
@@ -246,10 +275,11 @@ export default function EntryList() {
           </div>
         ) : (
           <>
-            <p className="list-count">
-              {entries.length} {entries.length === 1 ? "entry" : "entries"}
+            <p className="list-count" role="status">
+              {filteredEntries.length} of {entries.length} letters
             </p>
-            {entries.map((entry) => (
+            {!filteredEntries.length && <div className="list-empty"><h2>No letters found.</h2><p>Try another word or feeling. Sealed letter text stays out of search until it opens.</p><button className="quiet-link" onClick={clearFilters}>Clear filters</button></div>}
+            {filteredEntries.map((entry) => (
               <EntryCard
                 key={entry.id}
                 entry={entry}

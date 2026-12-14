@@ -1,8 +1,10 @@
+import { aliasMetadata } from "../lib/aliasPolicy";
+import VoidNamePicker from "../components/VoidNamePicker";
 import Brand from "../components/Brand";
 // Signup.jsx
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 export default function Signup() {
   const [pending, setPending] = useState(false);
@@ -12,27 +14,35 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [focused, setFocused] = useState(null);
-  const navigate = useNavigate();
+  const [choosingAlias, setChoosingAlias] = useState(false);
+  const [chosenAlias, setChosenAlias] = useState("");
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
-  const handleSignup = async event => {
-    event.preventDefault();
+  const createAccount = async alias => {
     if (pending) return;
     setPending(true); setError(null);
     try {
-      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+      const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: aliasMetadata(alias) } });
       if (error) throw error;
-      if (data.session) navigate("/app/home", { replace: true });
-      else setConfirmationSent(true);
+      if (data.session) {
+        const { error: signoutError } = await supabase.auth.signOut({ scope: "local" });
+        if (signoutError) throw signoutError;
+      }
+      setChosenAlias(alias);
+      setNeedsConfirmation(!data.session);
+      setPassword("");
+      setConfirmationSent(true);
     } catch (error) { setError(error.message || "Couldn’t create your account. Please try again."); }
     finally { setPending(false); }
   };
 
-  if (confirmationSent) return <div className="signup-root"><section className="signup-card"><Brand /><h1 className="section-title">Check your inbox</h1><p className="sent-msg" role="status">If email confirmation is required, follow the link in your inbox before signing in.</p><Link className="back-link" to="/login">Back to sign in</Link></section></div>;
+  if (confirmationSent) return <div className="signup-root"><section className="signup-card"><Brand /><h1 className="section-title">You’re {chosenAlias}.</h1><p className="sent-msg" role="status">{needsConfirmation ? "Confirm your email using the link in your inbox, then sign in to enter Unsent." : "Your account and alias are ready. Sign in to enter Unsent."}</p><Link className="primary-button" to="/login">Continue to sign in</Link></section></div>;
+  if (choosingAlias) return <VoidNamePicker onDone={createAccount} onBack={() => { setChoosingAlias(false); setError(null); }} pending={pending} error={error} />;
 
   return (
     <>
       <div className="signup-root">
-        <form className="signup-card" onSubmit={handleSignup} aria-busy={pending}>
+        <form className="signup-card" onSubmit={event => { event.preventDefault(); setError(null); setChoosingAlias(true); }} aria-busy={pending}>
           <div className="brand">
             <div className="brand-name"><Brand /></div>
             <div className="divider" />
@@ -93,7 +103,7 @@ export default function Signup() {
           </div>
           <p id="signup-password-hint" className="field-hint">Use at least 6 characters.</p>
           <button className="signup-btn" type="submit" disabled={pending}>
-            {pending ? "Creating account…" : "Create account"}
+            Choose my alias
           </button>
           <div className="footer-links">
             <Link to="/login">Already have an account? Sign in</Link>

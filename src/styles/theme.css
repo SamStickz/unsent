@@ -111,3 +111,4 @@ a { color:inherit; } :focus-visible { outline:2px solid var(--accent); outline-o
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important; } }
 @media(max-width:600px) { .field-input-wrap .field-input { padding-right:56px; } }
 .field-hint { color:var(--muted); font-size:12px; line-height:1.7; margin-top:-8px; }
+.auth-loading { min-height:100dvh; display:grid; place-items:center; background:var(--bg); color:var(--muted); font-size:14px; padding:24px; }
