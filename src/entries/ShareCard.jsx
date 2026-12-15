@@ -1,11 +1,26 @@
 // ShareCard.jsx
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 
 export default function ShareCard({ entry, onClose }) {
   const [showContent, setShowContent] = useState(false);
   const [generating, setGenerating] = useState(false);
   const cardRef = useRef(null);
+  const dialog = useRef(null);
+  const labelId = useId();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const element = dialog.current;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    element.showModal();
+    return () => { element.close(); document.body.style.overflow = overflow; };
+  }, []);
+  useEffect(() => {
+    const back = event => { event.preventDefault(); onClose(); };
+    window.addEventListener("unsent:back", back);
+    return () => window.removeEventListener("unsent:back", back);
+  }, [onClose]);
 
   const formatDateLong = (ts) =>
     new Date(ts).toLocaleDateString("en-US", {
@@ -23,7 +38,7 @@ export default function ShareCard({ entry, onClose }) {
 
   const generateImage = async () => {
     if (!cardRef.current) return null;
-    setGenerating(true);
+    setGenerating(true); setError("");
     try {
       return await html2canvas(cardRef.current, {
         backgroundColor: "#111214",
@@ -31,6 +46,9 @@ export default function ShareCard({ entry, onClose }) {
         useCORS: true,
         logging: false,
       });
+    } catch {
+      setError("Couldn’t prepare the card image. Please try again.");
+      return null;
     } finally {
       setGenerating(false);
     }
@@ -49,11 +67,12 @@ export default function ShareCard({ entry, onClose }) {
     const canvas = await generateImage();
     if (!canvas) return;
     canvas.toBlob(async (blob) => {
+      if (!blob) { setError("Couldn’t prepare the card image. Please try again."); return; }
       const file = new File([blob], "unsent.png", { type: "image/png" });
-      if (navigator.share && navigator.canShare({ files: [file] })) {
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: "unsent" });
-        } catch (e) {}
+        } catch (error) { if (error.name !== "AbortError") setError("Sharing didn’t complete. You can download the image instead."); }
       } else {
         const link = document.createElement("a");
         link.download = "unsent.png";
@@ -76,7 +95,7 @@ export default function ShareCard({ entry, onClose }) {
         .share-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.6rem; }
         .share-card-brand { font-family: var(--font); font-weight: 400; font-size: 0.875rem; color: var(--muted); letter-spacing: 0.04em; }
         .share-card-penned { text-align: right; }
-        .share-card-penned-label { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--border); display: block; margin-bottom: 0.2rem; }
+        .share-card-penned-label { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); display: block; margin-bottom: 0.2rem; }
         .share-card-penned-date { font-family: var(--font); font-style: italic; font-weight: 400; font-size: 0.875rem; color: var(--muted); letter-spacing: 0.04em; }
         .share-card-body { flex: 1; margin-bottom: 1.8rem; }
         .share-card-content { font-family: var(--font); font-weight: 400; font-size: 0.95rem; color: var(--muted); line-height: 1.9; letter-spacing: 0.02em; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
@@ -85,7 +104,7 @@ export default function ShareCard({ entry, onClose }) {
         .share-card-meta { display: flex; flex-direction: column; gap: 0.3rem; }
         .share-card-recipient { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); }
         .share-card-mood { font-family: var(--font); font-style: italic; font-weight: 400; font-size: 0.875rem; color: var(--muted); letter-spacing: 0.04em; }
-        .share-card-url { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; color: var(--border); text-transform: lowercase; }
+        .share-card-url { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; color: var(--muted); text-transform: lowercase; }
         .share-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; border: 1px solid var(--border); padding: 0.7rem 1rem; }
         .share-toggle-label { font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); }
         .share-toggle-switch { position: relative; width: 32px; height: 18px; cursor: pointer; flex-shrink: 0; }
@@ -101,13 +120,10 @@ export default function ShareCard({ entry, onClose }) {
         .share-close { background: none; border: none; cursor: pointer; font-family: var(--font); font-size: 0.875rem; font-weight: 400; letter-spacing: 0.04em; text-transform: lowercase; color: var(--muted); padding: 0; transition: color 0.3s ease; }
         .share-close:hover { color: var(--muted); }
       `}</style>
-      <div
-        className="share-overlay"
-        onClick={(e) => e.target === e.currentTarget && onClose()}
-      >
+      <dialog ref={dialog} className="share-overlay" aria-labelledby={labelId} onCancel={event => { event.preventDefault(); onClose(); }}>
         <div className="share-modal">
-          <span className="share-modal-label">your card</span>
-          <div ref={cardRef} className="share-card">
+          <h2 className="share-modal-label" id={labelId}>Your export card</h2>
+          <div ref={cardRef} className="share-card" role="group" aria-label="Card preview">
             <div className="share-card-top">
               <span className="share-card-brand">unsent</span>
               <div className="share-card-penned">
@@ -149,6 +165,7 @@ export default function ShareCard({ entry, onClose }) {
             <label className="share-toggle-switch">
               <input
                 type="checkbox"
+                aria-label="Include letter text in the exported card"
                 checked={showContent}
                 onChange={(e) => setShowContent(e.target.checked)}
               />
@@ -172,11 +189,12 @@ export default function ShareCard({ entry, onClose }) {
               {generating ? "creating…" : "share"}
             </button>
           </div>
-          <button className="share-close" onClick={onClose}>
+          {error && <p className="inline-error" role="alert">{error}</p>}
+          <button type="button" className="share-close" onClick={onClose} autoFocus>
             close
           </button>
         </div>
-      </div>
+      </dialog>
     </>
   );
 }

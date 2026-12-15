@@ -1,3 +1,5 @@
+import TextSizeControl from "./TextSizeControl";
+import SkipLink from "./SkipLink";
 import Brand from "./Brand";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -16,14 +18,14 @@ export default function Onboarding({ onDone }) {
     { symbol: "▱", label: "SOMETHING JUST FOR YOU", title: "Keep the words you’re not ready to share.", body: "Write privately to someone, to who you used to be, or to your future self. Keep your writing in your own space and return when you’re ready.", detail: "Private writing and public posts are separate choices." },
   ];
   const slide = slides[current];
-  const finish = () => { localStorage.setItem("unsent_onboarded", "true"); onDone(); };
+  const finish = () => { try { localStorage.setItem("unsent_onboarded", "true"); } catch { /* Onboarding can continue without storage. */ } onDone(); };
   const goTo = (index) => {
     setCurrent(index);
     requestAnimationFrame(() => heading.current?.focus());
   };
-  return <div className="welcome-page">
-    <header className="welcome-header"><Link to="/" className="welcome-brand" aria-label="Unsent home"><Brand tagline /></Link><ThemeToggle /></header>
-    <main className="welcome-main"><section className="welcome-editorial" aria-label="A place for your words"><div className="editorial-topline"><span>THE THINGS WE NEVER SENT</span><Icon name="spark" size={22} /></div><h2>A little less<br />to <em>carry.</em></h2><p>There’s a place for the words<br />you’ve been holding onto.</p><div className="letter-stack" aria-hidden="true"><div className="letter-sheet letter-back" /><div className="letter-sheet letter-middle" /><div className="letter-sheet letter-front"><span>to the things we never said,</span><p>I’m learning that getting it out and sending it are two different kinds of courage.</p><div><i /><span>some words just need a place.</span></div></div></div><span className="editorial-bottom">Real feelings. No real names.</span></section><section className="welcome-steps">
+  return <div className="welcome-page"><SkipLink target="onboarding-main" />
+    <header className="welcome-header"><Link to="/" className="welcome-brand" aria-label="Unsent home"><Brand tagline /></Link><div className="welcome-preferences"><TextSizeControl compact /><ThemeToggle /></div></header>
+    <main id="onboarding-main" tabIndex={-1} className="welcome-main"><section className="welcome-editorial" aria-label="A place for your words"><div className="editorial-topline"><span>THE THINGS WE NEVER SENT</span><Icon name="spark" size={22} /></div><h2>A little less<br />to <em>carry.</em></h2><p>There’s a place for the words<br />you’ve been holding onto.</p><div className="letter-stack" aria-hidden="true"><div className="letter-sheet letter-back" /><div className="letter-sheet letter-middle" /><div className="letter-sheet letter-front"><span>to the things we never said,</span><p>I’m learning that getting it out and sending it are two different kinds of courage.</p><div><i /><span>some words just need a place.</span></div></div></div><span className="editorial-bottom">Real feelings. No real names.</span></section><section className="welcome-steps">
       <div className="welcome-copy" aria-live="polite"><span className="welcome-step-number">0{current + 1}<i>/ 03</i></span><p className="welcome-eyebrow">{slide.label}</p><h1 tabIndex={-1} ref={heading}>{slide.title}</h1><p className="welcome-description">{slide.body}</p><p className="welcome-detail"><Icon name="lock" size={14} />{slide.detail}</p></div>
       <nav className="welcome-progress" aria-label="Onboarding steps">{slides.map((item, index) => <button key={item.label} aria-label={`Step ${index + 1}: ${item.label.toLowerCase()}`} aria-current={current === index ? "step" : undefined} onClick={() => goTo(index)}><span /></button>)}</nav>
       <div className="welcome-actions">{current > 0 && <button className="welcome-back" onClick={() => goTo(current - 1)}>Back</button>}<button className="welcome-next" onClick={() => current === slides.length - 1 ? finish() : goTo(current + 1)}>{current === slides.length - 1 ? "Sign in to your space" : "Make yourself at home"}<Icon name="arrow" size={18} /></button></div>

@@ -74,7 +74,7 @@ The app uses React and Capacitor, not Framework7. iPhone/iPad browsers and nativ
 
 ### Release a private letter
 
-In Keep, choose **Release this letter** on an unsealed letter. Review and edit a separate copy, optionally change its feeling, then confirm before posting to the mock Void feed. Recipient/account metadata and private reflections are excluded. The original private letter is never updated or deleted by this flow. Cancelling discards only the review copy. Sealed letters cannot be released. Demo posts reset on reload; this feature does not add a public backend. Run `node --test tests/letterRelease.test.js` for the privacy-boundary checks.
+In Keep, choose **Release this letter** on an unsealed letter. Review and edit a separate copy, optionally change its feeling, then confirm before posting to the mock Void feed. Recipient/account metadata and private reflections are excluded. The original private letter is never updated or deleted by this flow. Cancelling discards only the review copy. Sealed letters cannot be released. Demo posts reset on reload; this feature does not add a public backend.
 
 ### Account alias flow
 
@@ -83,8 +83,6 @@ Signup collects account details, then shows generated alias options before creat
 ### Find and export kept writing
 
 Keep supports search by readable words or recipient, feeling/type filters, and newest/oldest ordering. Export results downloads readable letters and their private reflections as TXT or JSON. Sealed text stays out of search and exports until its unlock date. Downloaded exports are local files; no export service is called.
-
-Run `node --test tests/*.test.js` for alias, draft recovery, search/export, and private-to-public release checks.
 
 ### Fixed account aliases
 
@@ -97,3 +95,13 @@ Every Void post has a protected `/app/void/post/:postId` page with full text, re
 ### Safety and feed controls (frontend demo)
 
 Post and reply options open a shared report/mute/block review dialog. Reports require a reason, support up to 500 characters of optional context, and can also hide the reported post. No report is transmitted or monitored. Mute and block require explicit confirmation and hide that alias’s public posts and replies locally; demo blocking does not restrict another account’s ability to interact. Profile → Safety & feed controls manages blocked/muted aliases, hidden posts, and local report history. Undoing one control does not undo others. Bookmarks remain saved while their content is hidden. Preferences and report context are in memory, reset on refresh, and clear on account changes/sign-out. Real blocking, durable preferences, and a moderation queue require the future backend. These actions never alter private letters.
+
+### Accessibility and mobile readability
+
+Text size can be set to 100/125/150/200% from public onboarding/auth screens or Profile → Reading comfort. UI type uses relative units; theme text contrast and control borders are stronger. Skip links, labelled private reflections, keyboard-friendly content actions, and a native export-card dialog improve keyboard and assistive-technology access. Navigation spacing follows the actual tab bar and header size so enlarged labels do not cover content.
+
+Responsive browser checks covered onboarding and login at 320px with 200% text, plus default text at 390px. Skip links focus the main content; no horizontal page overflow remained in those checked states. Real Android/iPhone browsers, VoiceOver/TalkBack, and signed-in visual flows still need hands-on checks. This is not a claim of full WCAG conformance. Reference benchmarks: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html and https://www.w3.org/WAI/WCAG22/Understanding/reflow.html.
+
+### Spaces placeholders
+
+Spaces is a protected placeholder page linked from the drawer and desktop navigation. The sample communities are ideas only: no joining, creation, posting, invites, or community backend is implemented.

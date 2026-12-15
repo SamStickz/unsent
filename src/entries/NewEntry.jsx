@@ -219,6 +219,7 @@ export default function NewEntry() {
           <label className="capsule-toggle" aria-label="Seal as a time capsule">
             <input
               type="checkbox"
+              aria-label="Seal as a time capsule"
               checked={sealed}
               onChange={(e) => {
 

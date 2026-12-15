@@ -44,7 +44,7 @@ export default function RequireAuth({ children, requireAlias = true }) {
           font-size: 1.1rem;
           color: var(--muted);
           letter-spacing: 0.04em;
-          animation: breathe 2.4s ease-in-out infinite;
+          animation: none;
         }
 
         @keyframes breathe {

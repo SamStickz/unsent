@@ -1,11 +1,12 @@
 import ReleaseLetterDialog from "./ReleaseLetterDialog";
 import { canReleaseLetter } from "../lib/letterRelease";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import { supabase } from "../lib/supabase";
 import ShareCard from "./ShareCard";
 import { useLang } from "../lib/LangContext";
 
 export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
+  const reflectionId = useId();
   const [confirming, setConfirming] = useState(false);
   const [replying, setReplying] = useState(false);
   const [replyContent, setReplyContent] = useState("");
@@ -181,8 +182,9 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
 
             {replying && (
               <div className="reply-compose">
-                <span className="reply-compose-label">your reply, now</span>
+                <label className="reply-compose-label" htmlFor={reflectionId}>Your private reflection</label>
                 <textarea
+                  id={reflectionId}
                   className="reply-textarea"
                   placeholder={t.reply_placeholder}
                   value={replyContent}

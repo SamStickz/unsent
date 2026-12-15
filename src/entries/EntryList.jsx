@@ -180,13 +180,13 @@ export default function EntryList() {
             <div className="mood-map-tags">
               {moodEntries.map(([m, count]) => {
                 const scale = 0.78 + (count / maxCount) * 0.6;
-                const opacity = 0.4 + (count / maxCount) * 0.6;
-                const color = MOOD_COLORS[m] || "#6a6f7a";
+
+
                 return (
                   <span
                     key={m}
                     className="mood-map-tag"
-                    style={{ fontSize: `${scale}rem`, opacity, color }}
+                    style={{ fontSize: `${scale}rem`, color: "var(--ink)" }}
                     title={`${count} ${count === 1 ? "time" : "times"}`}
                   >
                     {m}
@@ -202,6 +202,8 @@ export default function EntryList() {
                       <div className="mood-timeline-col">
                         <div
                           className="mood-timeline-dot"
+                          role="img"
+                          aria-label={`${point.label}: ${point.dominant}`}
                           style={{
                             background:
                               MOOD_COLORS[point.dominant] || "#6a6f7a",

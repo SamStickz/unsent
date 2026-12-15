@@ -13,6 +13,7 @@ import ResetPassword from "../auth/ResetPassword";
 import AppHome from "../pages/AppHome";
 import PostCollection from "../pages/PostCollection";
 import SafetySettings from "../pages/SafetySettings";
+import Spaces from "../pages/Spaces";
 import Profile from "../pages/Profile";
 import Dashboard from "../pages/Dashboard";
 import PostDetail from "../pages/PostDetail";
@@ -43,6 +44,7 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: "/app/home", element: <AppHome /> },
+      { path: "/app/spaces", element: <Spaces /> },
       { path: "/app/profile", element: <Profile /> },
       { path: "/app/safety", element: <SafetySettings /> },
       { path: "/app/change-alias", element: <Navigate to="/app/profile" replace /> },
