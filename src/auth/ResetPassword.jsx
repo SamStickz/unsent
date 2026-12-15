@@ -1,9 +1,11 @@
+import { useTranslate } from "../lib/LangContext";
 import Brand from "../components/Brand";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useNavigate } from "react-router-dom";
 
 export default function ResetPassword() {
+  const tr = useTranslate();
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [done, setDone] = useState(false);
@@ -34,10 +36,10 @@ export default function ResetPassword() {
           </div>
           {!done ? (
             <>
-              <h1 className="reset-title">Choose a new password.</h1>
-              {error && <p className="error-msg" role="alert">{error}</p>}
+              <h1 className="reset-title">{tr("Choose a new password.")}</h1>
+              {error && <p className="error-msg" role="alert">{tr(error)}</p>}
               <div className={`field-group ${focused ? "is-focused" : ""}`}>
-                <label className="field-label" htmlFor="reset-password">New password</label>
+                <label className="field-label" htmlFor="reset-password">{tr("New password")}</label>
                 <div className="field-input-wrap">
                   <input
                     id="reset-password" required minLength={6} autoComplete="new-password" type={showPassword ? "text" : "password"}
@@ -49,7 +51,7 @@ export default function ResetPassword() {
                     className="field-input"
                   />
                   <button
-                    className="eye-btn" aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="eye-btn" aria-label={showPassword ? tr("Hide password") : tr("Show password")}
                     onClick={() => setShowPassword(!showPassword)}
                     type="button"
                   >
@@ -73,14 +75,12 @@ export default function ResetPassword() {
                 type="submit"
                 disabled={pending || !password.trim()}
               >
-                {pending ? "Updating…" : "Update password"}
+                {pending ? tr("Updating…") : tr("Update password")}
               </button>
             </>
           ) : (
-            <p className="done-msg" role="status">
-              password updated.
-              <br />
-              <button type="button" className="back-link" onClick={() => navigate("/app/home", { replace: true })}>Continue to Home</button>
+            <p className="done-msg" role="status">{tr("password updated.")}<br />
+              <button type="button" className="back-link" onClick={() => navigate("/app/home", { replace: true })}>{tr("Continue to Home")}</button>
             </p>
           )}
         </form>

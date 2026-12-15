@@ -98,10 +98,14 @@ Post and reply options open a shared report/mute/block review dialog. Reports re
 
 ### Accessibility and mobile readability
 
-Text size can be set to 100/125/150/200% from public onboarding/auth screens or Profile → Reading comfort. UI type uses relative units; theme text contrast and control borders are stronger. Skip links, labelled private reflections, keyboard-friendly content actions, and a native export-card dialog improve keyboard and assistive-technology access. Navigation spacing follows the actual tab bar and header size so enlarged labels do not cover content.
+Text follows the browser’s normal sizing and zoom controls. UI type uses relative units; theme text contrast and control borders are stronger. Skip links, labelled private reflections, keyboard-friendly content actions, and a native export-card dialog improve keyboard and assistive-technology access. Navigation spacing follows the actual tab bar and header size so enlarged labels do not cover content.
 
 Responsive browser checks covered onboarding and login at 320px with 200% text, plus default text at 390px. Skip links focus the main content; no horizontal page overflow remained in those checked states. Real Android/iPhone browsers, VoiceOver/TalkBack, and signed-in visual flows still need hands-on checks. This is not a claim of full WCAG conformance. Reference benchmarks: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html and https://www.w3.org/WAI/WCAG22/Understanding/reflow.html.
 
 ### Spaces placeholders
 
 Spaces is a protected placeholder page linked from the drawer and desktop navigation. The sample communities are ideas only: no joining, creation, posting, invites, or community backend is implemented.
+
+### Interface languages
+
+English, French and Spanish are available from onboarding, the drawer and Profile. The selection is saved on this device and updates the document language and interface copy. Aliases, post content, replies and private writing are preserved as written. Feeling values stay stable while their display labels are translated. The onboarding letter card now sizes to its content on mobile instead of being cropped.

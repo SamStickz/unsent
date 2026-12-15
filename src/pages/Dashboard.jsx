@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
 import "../styles/letters.css";
@@ -7,6 +8,7 @@ import NewEntry from "../entries/NewEntry";
 import { useLang } from "../lib/LangContext";
 
 export default function Dashboard() {
+  const tr = useTranslate();
   const [streak, setStreak] = useState(0);
   const { t } = useLang();
 
@@ -65,7 +67,7 @@ export default function Dashboard() {
 
       <div className="dashboard">
 
-        <header className="letters-heading"><span className="eyebrow">JUST FOR YOU</span><h1>Letters</h1><p>Say everything. Send nothing.</p><div className="letters-privacy"><Icon name="lock" size={15} /> Private writing · Only you can read this</div><Link to="/app/entries" className="quiet-link">Open Keep <Icon name="arrow" size={14} /></Link></header>
+        <header className="letters-heading"><span className="eyebrow">{tr("JUST FOR YOU")}</span><h1>{tr("Letters")}</h1><p>{tr("Say everything. Send nothing.")}</p><div className="letters-privacy"><Icon name="lock" size={15} />{tr(" Private writing · Only you can read this")}</div><Link to="/app/entries" className="quiet-link">{tr("Open Keep ")}<Icon name="arrow" size={14} /></Link></header>
         {streak >= 2 && (
           <p className="dashboard-streak">
             <span className="dashboard-streak-dot" />

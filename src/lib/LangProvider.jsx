@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LangContext } from "./LangContext";
 import { t } from "../lib/lang";
+import { translateInterface } from "./interfaceTranslations";
 
 
 export default function LangProvider({ children }) {
@@ -14,9 +15,12 @@ export default function LangProvider({ children }) {
     setLang(code);
   };
 
+  const tr = useCallback((text, values) => translateInterface(lang || "en", text, values), [lang]);
+  useEffect(() => { document.documentElement.lang = lang || "en"; }, [lang]);
+
   return (
     <LangContext.Provider
-      value={{ lang, chooseLang, t: lang ? t[lang] : t["en"] }}
+      value={{ lang, chooseLang, tr, t: lang ? t[lang] : t["en"] }}
     >
       {children}
     </LangContext.Provider>

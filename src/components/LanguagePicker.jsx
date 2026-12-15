@@ -1,8 +1,10 @@
+import { useTranslate } from "../lib/LangContext";
 // LanguagePicker.jsx
 import { useLang } from "../lib/LangContext";
 import { LANGUAGES } from "../lib/lang";
 
 export default function LanguagePicker() {
+  const tr = useTranslate();
   const { chooseLang } = useLang();
   return (
     <>
@@ -25,7 +27,7 @@ export default function LanguagePicker() {
       <div className="lang-root">
         <div className="lang-brand">unsent</div>
         <div className="lang-divider" />
-        <p className="lang-prompt">choose your language</p>
+        <p className="lang-prompt">{tr("choose your language")}</p>
         <div className="lang-options">
           {Object.entries(LANGUAGES).map(([code, { label, native }]) => (
             <button

@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import ReleaseLetterDialog from "./ReleaseLetterDialog";
 import { canReleaseLetter } from "../lib/letterRelease";
 import { useCallback, useId, useState } from "react";
@@ -6,6 +7,7 @@ import ShareCard from "./ShareCard";
 import { useLang } from "../lib/LangContext";
 
 export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
+  const tr = useTranslate();
   const reflectionId = useId();
   const [confirming, setConfirming] = useState(false);
   const [replying, setReplying] = useState(false);
@@ -14,25 +16,25 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
   const [releasing, setReleasing] = useState(false);
   const closeRelease = useCallback(() => setReleasing(false), []);
   const [sharing, setSharing] = useState(false);
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const isSealed = entry.unlock_at && new Date(entry.unlock_at) > new Date();
 
   const formatDate = (ts) => {
     const d = new Date(ts);
     return (
-      d.toLocaleDateString("en-US", {
+      d.toLocaleDateString(lang || "en", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }) +
       " · " +
-      d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      d.toLocaleTimeString(lang || "en", { hour: "numeric", minute: "2-digit" })
     );
   };
 
   const formatUnlockDate = (ts) =>
-    new Date(ts).toLocaleDateString("en-US", {
+    new Date(ts).toLocaleDateString(lang || "en", {
       month: "long",
       day: "numeric",
       year: "numeric",
@@ -78,35 +80,28 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
           <div className="entry-card-sealed">
             <div className="entry-card-sealed-left">
               <span className="entry-card-seal-icon">○</span>
-              <span className="entry-card-seal-label">sealed</span>
+              <span className="entry-card-seal-label">{tr("sealed")}</span>
               {entry.recipient && (
-                <span className="entry-card-seal-recipient">
-                  for {entry.recipient}
+                <span className="entry-card-seal-recipient">{tr("for ")}{entry.recipient}
                 </span>
               )}
-              <span className="entry-card-seal-date">
-                written {formatDate(entry.created_at)}
+              <span className="entry-card-seal-date">{tr("written ")}{formatDate(entry.created_at)}
               </span>
-              <span className="entry-card-seal-opens">
-                opens {formatUnlockDate(entry.unlock_at)}
+              <span className="entry-card-seal-opens">{tr("opens ")}{formatUnlockDate(entry.unlock_at)}
               </span>
             </div>
             {!confirming ? (
               <button
                 className="entry-card-action-btn entry-card-release"
                 onClick={() => setConfirming(true)}
-              >
-                Delete
-              </button>
+              >{tr("Delete")}</button>
             ) : (
               <div className="entry-card-confirm">
-                <span className="entry-card-confirm-text">Delete this letter?</span>
+                <span className="entry-card-confirm-text">{tr("Delete this letter?")}</span>
                 <button
                   className="entry-card-confirm-yes"
                   onClick={handleDelete}
-                >
-                  yes
-                </button>
+                >{tr("yes")}</button>
                 <button
                   className="entry-card-confirm-no"
                   onClick={() => setConfirming(false)}
@@ -119,13 +114,12 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
         ) : (
           <>
             {entry.recipient && (
-              <p className="entry-card-recipient">
-                for <span>{entry.recipient}</span>
+              <p className="entry-card-recipient">{tr("for ")}<span>{entry.recipient}</span>
               </p>
             )}
             <p className="entry-card-content">{entry.content}</p>
             {entry.mood && (
-              <span className="entry-card-mood">{entry.mood}</span>
+              <span className="entry-card-mood">{tr(entry.mood)}</span>
             )}
 
             <div className="entry-card-meta">
@@ -135,13 +129,11 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
               <div className="entry-card-actions">
                 {!confirming ? (
                   <>
-                    <button type="button" className="entry-card-action-btn entry-card-share-copy" disabled={!canReleaseLetter(entry)} onClick={() => { setReleasing(true); setReplying(false); }}>Release this letter</button>
+                    <button type="button" className="entry-card-action-btn entry-card-share-copy" disabled={!canReleaseLetter(entry)} onClick={() => { setReleasing(true); setReplying(false); }}>{tr("Release this letter")}</button>
                     <button
                       className="entry-card-action-btn"
                       onClick={() => setSharing(true)}
-                    >
-                      Export card
-                    </button>
+                    >{tr("Export card")}</button>
                     <button
                       className="entry-card-action-btn"
                       onClick={() => {
@@ -149,26 +141,20 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
                         setConfirming(false);
                       }}
                     >
-                      {replying ? t.cancel : "Reflect"}
+                      {replying ? t.cancel : tr("Reflect")}
                     </button>
                     <button
                       className="entry-card-action-btn entry-card-release"
                       onClick={() => setConfirming(true)}
-                    >
-                      Delete
-                    </button>
+                    >{tr("Delete")}</button>
                   </>
                 ) : (
                   <div className="entry-card-confirm">
-                    <span className="entry-card-confirm-text">
-                      Delete this letter?
-                    </span>
+                    <span className="entry-card-confirm-text">{tr("Delete this letter?")}</span>
                     <button
                       className="entry-card-confirm-yes"
                       onClick={handleDelete}
-                    >
-                      yes
-                    </button>
+                    >{tr("yes")}</button>
                     <button
                       className="entry-card-confirm-no"
                       onClick={() => setConfirming(false)}
@@ -182,7 +168,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
 
             {replying && (
               <div className="reply-compose">
-                <label className="reply-compose-label" htmlFor={reflectionId}>Your private reflection</label>
+                <label className="reply-compose-label" htmlFor={reflectionId}>{tr("Your private reflection")}</label>
                 <textarea
                   id={reflectionId}
                   className="reply-textarea"
@@ -200,16 +186,12 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
                       setReplying(false);
                       setReplyContent("");
                     }}
-                  >
-                    cancel
-                  </button>
+                  >{tr("cancel")}</button>
                   <button
                     className="reply-send"
                     onClick={handleReply}
                     disabled={!replyContent.trim()}
-                  >
-                    keep this too
-                  </button>
+                  >{tr("keep this too")}</button>
                 </div>
               </div>
             )}
@@ -218,7 +200,7 @@ export default function EntryCard({ entry, onDelete, onReply, replies = [] }) {
               <div className="replies-list">
                 {replies.map((reply) => (
                   <div key={reply.id} className="reply-item">
-                    <p className="reply-item-label">you, later</p>
+                    <p className="reply-item-label">{tr("you, later")}</p>
                     <p className="reply-item-content">{reply.content}</p>
                     <p className="reply-item-date">
                       {formatDate(reply.created_at)}

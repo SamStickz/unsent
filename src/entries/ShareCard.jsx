@@ -1,8 +1,10 @@
+import { useTranslate } from "../lib/LangContext";
 // ShareCard.jsx
 import { useEffect, useId, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 
 export default function ShareCard({ entry, onClose }) {
+  const tr = useTranslate();
   const [showContent, setShowContent] = useState(false);
   const [generating, setGenerating] = useState(false);
   const cardRef = useRef(null);
@@ -122,12 +124,12 @@ export default function ShareCard({ entry, onClose }) {
       `}</style>
       <dialog ref={dialog} className="share-overlay" aria-labelledby={labelId} onCancel={event => { event.preventDefault(); onClose(); }}>
         <div className="share-modal">
-          <h2 className="share-modal-label" id={labelId}>Your export card</h2>
-          <div ref={cardRef} className="share-card" role="group" aria-label="Card preview">
+          <h2 className="share-modal-label" id={labelId}>{tr("Your export card")}</h2>
+          <div ref={cardRef} className="share-card" role="group" aria-label={tr("Card preview")}>
             <div className="share-card-top">
               <span className="share-card-brand">unsent</span>
               <div className="share-card-penned">
-                <span className="share-card-penned-label">penned</span>
+                <span className="share-card-penned-label">{tr("penned")}</span>
                 <span className="share-card-penned-date">
                   {formatDateLong(entry.created_at)}
                 </span>
@@ -137,18 +139,13 @@ export default function ShareCard({ entry, onClose }) {
               {showContent ? (
                 <p className="share-card-content">{entry.content}</p>
               ) : (
-                <p className="share-card-private">
-                  some words are not mine to share.
-                  <br />
-                  but I wrote them, and that was enough.
-                </p>
+                <p className="share-card-private">{tr("some words are not mine to share.")}<br />{tr("but I wrote them, and that was enough.")}</p>
               )}
             </div>
             <div className="share-card-bottom">
               <div className="share-card-meta">
                 {entry.recipient && (
-                  <span className="share-card-recipient">
-                    for {entry.recipient}
+                  <span className="share-card-recipient">{tr("for ")}{entry.recipient}
                   </span>
                 )}
                 {entry.mood && (
@@ -160,12 +157,12 @@ export default function ShareCard({ entry, onClose }) {
           </div>
           <div className="share-toggle">
             <span className="share-toggle-label">
-              {showContent ? "showing your words" : "words hidden"}
+              {showContent ? tr("showing your words") : tr("words hidden")}
             </span>
             <label className="share-toggle-switch">
               <input
                 type="checkbox"
-                aria-label="Include letter text in the exported card"
+                aria-label={tr("Include letter text in the exported card")}
                 checked={showContent}
                 onChange={(e) => setShowContent(e.target.checked)}
               />
@@ -179,20 +176,18 @@ export default function ShareCard({ entry, onClose }) {
               onClick={handleDownload}
               disabled={generating}
             >
-              {generating ? "creating…" : "download"}
+              {generating ? "creating…" : tr("download")}
             </button>
             <button
               className="share-btn"
               onClick={handleShare}
               disabled={generating}
             >
-              {generating ? "creating…" : "share"}
+              {generating ? "creating…" : tr("share")}
             </button>
           </div>
-          {error && <p className="inline-error" role="alert">{error}</p>}
-          <button type="button" className="share-close" onClick={onClose} autoFocus>
-            close
-          </button>
+          {error && <p className="inline-error" role="alert">{tr(error)}</p>}
+          <button type="button" className="share-close" onClick={onClose} autoFocus>{tr("close")}</button>
         </div>
       </dialog>
     </>

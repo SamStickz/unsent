@@ -1,9 +1,11 @@
+import { useTranslate } from "../lib/LangContext";
 import { useState } from "react";
 import { clearDrafts } from "../lib/drafts";
 // LogoutButton.jsx
 import { supabase } from "../lib/supabase";
 
 export default function LogoutButton() {
+  const tr = useTranslate();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const handleLogout = async () => {
@@ -33,9 +35,9 @@ export default function LogoutButton() {
         .logout-btn:hover::after { width: 100%; }
       `}</style>
       <button className="logout-btn" onClick={handleLogout} disabled={pending}>
-        {pending ? "Signing out…" : "Sign out"}
+        {pending ? tr("Signing out…") : tr("Sign out")}
       </button>
-      {error && <p className="inline-error" role="alert">{error}</p>}
+      {error && <p className="inline-error" role="alert">{tr(error)}</p>}
     </>
   );
 }

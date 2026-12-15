@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import { createWritingExport, downloadWriting, filterLetters, isLetterSealed } from "../lib/keptWriting";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
@@ -20,6 +21,7 @@ const MOOD_COLORS = {
 };
 
 export default function EntryList() {
+  const tr = useTranslate();
   const [query, setQuery] = useState("");
   const [filterMood, setFilterMood] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -28,7 +30,7 @@ export default function EntryList() {
   const [attempt, setAttempt] = useState(0);
   const [exportMessage, setExportMessage] = useState("");
   const [entries, setEntries] = useState([]);
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [replies, setReplies] = useState({});
   const [onThisDay, setOnThisDay] = useState(null);
   const [anniversary, setAnniversary] = useState(null);
@@ -146,7 +148,7 @@ export default function EntryList() {
         const dominant = Object.entries(moods).sort(
           (a, b) => b[1] - a[1],
         )[0][0];
-        const label = new Date(month + "-01").toLocaleDateString("en-US", {
+        const label = new Date(month + "-01").toLocaleDateString(lang || "en", {
           month: "short",
           year: "2-digit",
         });
@@ -160,23 +162,21 @@ export default function EntryList() {
 
       <div className="list-root">
         <div className="list-header">
-          <span className="eyebrow">YOUR PRIVATE COLLECTION</span><h1 className="list-title">Keep for Future</h1>
+          <span className="eyebrow">{tr("YOUR PRIVATE COLLECTION")}</span><h1 className="list-title">{tr("Keep for Future")}</h1>
           <div className="list-divider" />
-          <p className="list-subtitle">
-            Letters you saved for yourself. A place to return, whenever you’re ready.
-          </p>
-        <div className="keep-header-actions"><span className="letters-privacy"><Icon name="lock" size={15} /> Only you can read your letters</span><Link className="primary-button" to="/app"><Icon name="plus" size={16} /> New letter</Link></div></div>
+          <p className="list-subtitle">{tr("Letters you saved for yourself. A place to return, whenever you’re ready.")}</p>
+        <div className="keep-header-actions"><span className="letters-privacy"><Icon name="lock" size={15} />{tr(" Only you can read your letters")}</span><Link className="primary-button" to="/app"><Icon name="plus" size={16} />{tr(" New letter")}</Link></div></div>
 
-        <section className="keep-tools" aria-label="Find your letters">
-          <label className="keep-search" htmlFor="keep-search"><Icon name="search" size={18} /><span className="sr-only">Search your letters</span><input id="keep-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search words or a recipient…" /></label>
-          <div className="keep-filter-row"><label htmlFor="keep-feeling">Feeling<select id="keep-feeling" value={filterMood} onChange={event => setFilterMood(event.target.value)}><option value="all">All feelings</option>{[...new Set(entries.map(entry => entry.mood).filter(Boolean))].sort().map(mood => <option key={mood}>{mood}</option>)}</select></label><label htmlFor="keep-status">Letter type<select id="keep-status" value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">All letters</option><option value="readable">Ready to read</option><option value="sealed">Sealed capsules</option></select></label><label htmlFor="keep-sort">Order<select id="keep-sort" value={sort} onChange={event => setSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label></div>
-          <div className="keep-tools-footer"><button className="quiet-link" onClick={clearFilters} disabled={!query && filterMood === "all" && filterStatus === "all" && sort === "newest"}>Clear filters</button><details className="keep-export"><summary>Export results</summary><div><p>Download {readableCount} readable {readableCount === 1 ? "letter" : "letters"} and their reflections. Sealed letters are excluded.</p><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("txt")}>Plain text (.txt)</button><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("json")}>JSON (.json)</button></div></details></div>
+        <section className="keep-tools" aria-label={tr("Find your letters")}>
+          <label className="keep-search" htmlFor="keep-search"><Icon name="search" size={18} /><span className="sr-only">{tr("Search your letters")}</span><input id="keep-search" type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={tr("Search words or a recipient…")} /></label>
+          <div className="keep-filter-row"><label htmlFor="keep-feeling">{tr("Feeling")}<select id="keep-feeling" value={filterMood} onChange={event => setFilterMood(event.target.value)}><option value="all">{tr("All feelings")}</option>{[...new Set(entries.map(entry => entry.mood).filter(Boolean))].sort().map(mood => <option key={mood} value={mood}>{tr(mood)}</option>)}</select></label><label htmlFor="keep-status">{tr("Letter type")}<select id="keep-status" value={filterStatus} onChange={event => setFilterStatus(event.target.value)}><option value="all">{tr("All letters")}</option><option value="readable">{tr("Ready to read")}</option><option value="sealed">{tr("Sealed capsules")}</option></select></label><label htmlFor="keep-sort">{tr("Order")}<select id="keep-sort" value={sort} onChange={event => setSort(event.target.value)}><option value="newest">{tr("Newest first")}</option><option value="oldest">{tr("Oldest first")}</option></select></label></div>
+          <div className="keep-tools-footer"><button className="quiet-link" onClick={clearFilters} disabled={!query && filterMood === "all" && filterStatus === "all" && sort === "newest"}>{tr("Clear filters")}</button><details className="keep-export"><summary>{tr("Export results")}</summary><div><p>{tr("Download ")}{readableCount}{tr(" readable ")}{readableCount === 1 ? tr("letter") : tr("letters")}{tr(" and their reflections. Sealed letters are excluded.")}</p><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("txt")}>{tr("Plain text (.txt)")}</button><button disabled={loading || !!loadError || !readableCount} onClick={() => exportLetters("json")}>JSON (.json)</button></div></details></div>
           {exportMessage && <p className="keep-export-message" role="status">{exportMessage}</p>}
         </section>
 
         {!loading && moodEntries.length > 0 && (
           <div className="mood-map">
-            <span className="mood-map-label">how you've been feeling</span>
+            <span className="mood-map-label">{tr("how you've been feeling")}</span>
             <div className="mood-map-tags">
               {moodEntries.map(([m, count]) => {
                 const scale = 0.78 + (count / maxCount) * 0.6;
@@ -227,7 +227,7 @@ export default function EntryList() {
 
         {anniversary && !anniversaryDismissed && (
           <div className="anniversary-banner">
-            <span className="anniversary-label">an anniversary</span>
+            <span className="anniversary-label">{tr("an anniversary")}</span>
             <span className="anniversary-years">
               {t.anniversary_text(yearsAgo(anniversary.created_at))}
             </span>
@@ -243,13 +243,13 @@ export default function EntryList() {
 
         {onThisDay && !dismissed && onThisDay.id !== anniversary?.id && (
           <div className="on-this-day">
-            <span className="on-this-day-label">on this day</span>
+            <span className="on-this-day-label">{tr("on this day")}</span>
             <span className="on-this-day-ago">
               {t.on_this_day_ago(yearsAgo(onThisDay.created_at))}
             </span>
             <p className="on-this-day-content">{onThisDay.content}</p>
             {onThisDay.recipient && (
-              <p className="on-this-day-recipient">for {onThisDay.recipient}</p>
+              <p className="on-this-day-recipient">{tr("for ")}{onThisDay.recipient}</p>
             )}
             <button
               className="on-this-day-dismiss"
@@ -260,27 +260,24 @@ export default function EntryList() {
           </div>
         )}
 
-        {loadError ? <div className="list-empty"><p role="alert">{loadError}</p><button className="primary-button" onClick={() => { setLoading(true); setLoadError(""); setAttempt(value => value + 1); }}>Try again</button></div> : loading ? (
-          <p className="list-loading" role="status">gathering your words…</p>
+        {loadError ? <div className="list-empty"><p role="alert">{tr(loadError)}</p><button className="primary-button" onClick={() => { setLoading(true); setLoadError(""); setAttempt(value => value + 1); }}>{tr("Try again")}</button></div> : loading ? (
+          <p className="list-loading" role="status">{tr("gathering your words…")}</p>
         ) : entries.length === 0 ? (
           <div className="list-empty">
             <div className="list-empty-line" />
-            <p className="list-empty-title">Your words will have a home here.</p>
+            <p className="list-empty-title">{tr("Your words will have a home here.")}</p>
             <p className="list-empty-sub">
               {t.words_waiting}
               <br />
               {t.whenever_ready}
             </p>
-            <button className="list-empty-btn" onClick={() => navigate("/app")}>
-              Write your first letter
-            </button>
+            <button className="list-empty-btn" onClick={() => navigate("/app")}>{tr("Write your first letter")}</button>
           </div>
         ) : (
           <>
             <p className="list-count" role="status">
-              {filteredEntries.length} of {entries.length} letters
-            </p>
-            {!filteredEntries.length && <div className="list-empty"><h2>No letters found.</h2><p>Try another word or feeling. Sealed letter text stays out of search until it opens.</p><button className="quiet-link" onClick={clearFilters}>Clear filters</button></div>}
+              {filteredEntries.length}{tr(" of ")}{entries.length}{tr(" letters")}</p>
+            {!filteredEntries.length && <div className="list-empty"><h2>{tr("No letters found.")}</h2><p>{tr("Try another word or feeling. Sealed letter text stays out of search until it opens.")}</p><button className="quiet-link" onClick={clearFilters}>{tr("Clear filters")}</button></div>}
             {filteredEntries.map((entry) => (
               <EntryCard
                 key={entry.id}

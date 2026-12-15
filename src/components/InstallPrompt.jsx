@@ -1,10 +1,12 @@
+import { useTranslate } from "../lib/LangContext";
 // InstallPrompt.jsx
 import { useEffect, useState } from "react";
 
 export default function InstallPrompt() {
+  const tr = useTranslate();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [visible, setVisible] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isIOS] = useState(() => /iphone|ipad|ipod/i.test(navigator.userAgent) && /safari/i.test(navigator.userAgent) && !/chrome/i.test(navigator.userAgent));
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
@@ -12,14 +14,9 @@ export default function InstallPrompt() {
     if (!isMobile) return;
     if (localStorage.getItem("unsent_install_dismissed")) return;
     if (window.matchMedia("(display-mode: standalone)").matches) return;
-    const ios = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
-    const isSafari =
-      /safari/.test(navigator.userAgent.toLowerCase()) &&
-      !/chrome/.test(navigator.userAgent.toLowerCase());
-    if (ios && isSafari) {
-      setIsIOS(true);
-      setTimeout(() => setVisible(true), 3000);
-      return;
+    if (isIOS) {
+      const timer = setTimeout(() => setVisible(true), 3000);
+      return () => clearTimeout(timer);
     }
     const handler = (e) => {
       e.preventDefault();
@@ -28,7 +25,7 @@ export default function InstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", handler);
     return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
+  }, [isIOS]);
 
   const handleInstall = async () => {
     if (deferredPrompt) {
@@ -66,26 +63,19 @@ export default function InstallPrompt() {
       `}</style>
       <div className="install-prompt">
         <div className="install-prompt-left">
-          <span className="install-prompt-title">
-            add unsent to your home screen
-          </span>
+          <span className="install-prompt-title">{tr("add unsent to your home screen")}</span>
           {isIOS ? (
-            <span className="install-ios-steps">
-              tap <strong>share</strong> → <strong>add to home screen</strong>
+            <span className="install-ios-steps">{tr("tap ")}<strong>{tr("share")}</strong> → <strong>{tr("add to home screen")}</strong>
             </span>
           ) : (
-            <span className="install-prompt-sub">for the full experience</span>
+            <span className="install-prompt-sub">{tr("for the full experience")}</span>
           )}
         </div>
         <div className="install-prompt-actions">
           {!isIOS && (
-            <button className="install-btn" onClick={handleInstall}>
-              install
-            </button>
+            <button className="install-btn" onClick={handleInstall}>{tr("install")}</button>
           )}
-          <button className="install-dismiss" onClick={handleDismiss}>
-            not now
-          </button>
+          <button className="install-dismiss" onClick={handleDismiss}>{tr("not now")}</button>
         </div>
       </div>
     </>

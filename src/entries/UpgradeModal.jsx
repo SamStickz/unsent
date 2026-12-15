@@ -1,7 +1,9 @@
+import { useTranslate } from "../lib/LangContext";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 export default function UpgradeModal({ onClose, reason }) {
+  const tr = useTranslate();
   const [user, setUser] = useState(null);
 
   useEffect(() => {
@@ -80,9 +82,7 @@ export default function UpgradeModal({ onClose, reason }) {
           >
             continue to payment
           </button>
-          <button className="upgrade-close" onClick={onClose}>
-            not now
-          </button>
+          <button className="upgrade-close" onClick={onClose}>{tr("not now")}</button>
         </div>
       </div>
     </>

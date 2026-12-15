@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import Brand from "../components/Brand";
 // ForgotPassword.jsx
 import { useState } from "react";
@@ -5,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { useNavigate } from "react-router-dom";
 
 export default function ForgotPassword() {
+  const tr = useTranslate();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
@@ -34,14 +36,11 @@ export default function ForgotPassword() {
           </div>
           {!sent ? (
             <>
-              <h1 className="forgot-title">Find your way back.</h1>
-              <p className="forgot-subtitle">
-                enter your email and we'll send
-                <br />a link to reset your password
-              </p>
-              {error && <p className="error-msg" role="alert">{error}</p>}
+              <h1 className="forgot-title">{tr("Find your way back.")}</h1>
+              <p className="forgot-subtitle">{tr("enter your email and we'll send")}<br />{tr("a link to reset your password")}</p>
+              {error && <p className="error-msg" role="alert">{tr(error)}</p>}
               <div className={`field-group ${focused ? "is-focused" : ""}`}>
-                <label className="field-label" htmlFor="forgot-email">Email address</label>
+                <label className="field-label" htmlFor="forgot-email">{tr("Email address")}</label>
                 <input
                   id="forgot-email" required autoComplete="email" autoCapitalize="none" spellCheck={false} type="email"
                   placeholder="you@somewhere.com"
@@ -54,19 +53,13 @@ export default function ForgotPassword() {
                 <div className="field-line" />
               </div>
               <button className="forgot-btn" type="submit" disabled={pending}>
-                {pending ? "Sending…" : "Send reset link"}
+                {pending ? tr("Sending…") : tr("Send reset link")}
               </button>
             </>
           ) : (
-            <p className="sent-msg" role="status">
-              a link is on its way.
-              <br />
-              check your inbox and follow it home.
-            </p>
+            <p className="sent-msg" role="status">{tr("a link is on its way.")}<br />{tr("check your inbox and follow it home.")}</p>
           )}
-          <button type="button" className="back-link" onClick={() => navigate("/login")}>
-            Back to sign in
-          </button>
+          <button type="button" className="back-link" onClick={() => navigate("/login")}>{tr("Back to sign in")}</button>
         </form>
       </div>
     </>

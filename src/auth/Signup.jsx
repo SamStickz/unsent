@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import { aliasMetadata } from "../lib/aliasPolicy";
 import VoidNamePicker from "../components/VoidNamePicker";
 import Brand from "../components/Brand";
@@ -7,6 +8,7 @@ import { supabase } from "../lib/supabase";
 import { Link } from "react-router-dom";
 
 export default function Signup() {
+  const tr = useTranslate();
   const [pending, setPending] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [email, setEmail] = useState("");
@@ -36,8 +38,8 @@ export default function Signup() {
     finally { setPending(false); }
   };
 
-  if (confirmationSent) return <div className="signup-root"><section className="signup-card"><Brand /><h1 className="section-title">You’re {chosenAlias}.</h1><p className="sent-msg" role="status">{needsConfirmation ? "Confirm your email using the link in your inbox, then sign in to enter Unsent." : "Your account and alias are ready. Sign in to enter Unsent."}</p><Link className="primary-button" to="/login">Continue to sign in</Link></section></div>;
-  if (choosingAlias) return <VoidNamePicker onDone={createAccount} onBack={() => { setChoosingAlias(false); setError(null); }} pending={pending} error={error} />;
+  if (confirmationSent) return <div className="signup-root"><section className="signup-card"><Brand /><h1 className="section-title">You’re {chosenAlias}.</h1><p className="sent-msg" role="status">{needsConfirmation ? tr("Confirm your email using the link in your inbox, then sign in to enter Unsent.") : tr("Your account and alias are ready. Sign in to enter Unsent.")}</p><Link className="primary-button" to="/login">{tr("Continue to sign in")}</Link></section></div>;
+  if (choosingAlias) return <VoidNamePicker onDone={createAccount} onBack={() => { setChoosingAlias(false); setError(null); }} pending={pending} error={tr(error)} />;
 
   return (
     <>
@@ -48,12 +50,12 @@ export default function Signup() {
             <div className="divider" />
             <div className="brand-tagline">for the words that stay</div>
           </div>
-          <h1 className="section-title">Make room for your words.</h1>
-          {error && <p className="error-msg" role="alert">{error}</p>}
+          <h1 className="section-title">{tr("Make room for your words.")}</h1>
+          {error && <p className="error-msg" role="alert">{tr(error)}</p>}
           <div
             className={`field-group ${focused === "email" ? "is-focused" : ""}`}
           >
-            <label className="field-label" htmlFor="signup-email">Email address</label>
+            <label className="field-label" htmlFor="signup-email">{tr("Email address")}</label>
             <div className="field-input-wrap">
               <input
                 id="signup-email" required autoComplete="email" autoCapitalize="none" spellCheck={false} type="email"
@@ -70,7 +72,7 @@ export default function Signup() {
           <div
             className={`field-group ${focused === "password" ? "is-focused" : ""}`}
           >
-            <label className="field-label" htmlFor="signup-password">Password</label>
+            <label className="field-label" htmlFor="signup-password">{tr("Password")}</label>
             <div className="field-input-wrap">
               <input
                 id="signup-password" aria-describedby="signup-password-hint" required minLength={6} autoComplete="new-password" type={showPassword ? "text" : "password"}
@@ -82,7 +84,7 @@ export default function Signup() {
                 className="field-input"
               />
               <button
-                className="eye-btn" aria-label={showPassword ? "Hide password" : "Show password"}
+                className="eye-btn" aria-label={showPassword ? tr("Hide password") : tr("Show password")}
                 onClick={() => setShowPassword(!showPassword)}
                 type="button"
               >
@@ -101,18 +103,12 @@ export default function Signup() {
             </div>
             <div className="field-line" />
           </div>
-          <p id="signup-password-hint" className="field-hint">Use at least 6 characters.</p>
-          <button className="signup-btn" type="submit" disabled={pending}>
-            Choose my alias
-          </button>
+          <p id="signup-password-hint" className="field-hint">{tr("Use at least 6 characters.")}</p>
+          <button className="signup-btn" type="submit" disabled={pending}>{tr("Choose my alias")}</button>
           <div className="footer-links">
-            <Link to="/login">Already have an account? Sign in</Link>
+            <Link to="/login">{tr("Already have an account? Sign in")}</Link>
           </div>
-          <p className="promise">
-            Your letters stay private.
-            <br />
-            Share in The Void only when you choose.
-          </p>
+          <p className="promise">{tr("Your letters stay private.")}<br />{tr("Share in The Void only when you choose.")}</p>
         </form>
       </div>
     </>

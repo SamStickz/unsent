@@ -1,9 +1,11 @@
+import { useTranslate } from "../lib/LangContext";
 import Brand from "../components/Brand";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 export default function Login() {
+  const tr = useTranslate();
   const [pending, setPending] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,13 +36,13 @@ export default function Login() {
           <div className="brand">
             <div className="brand-name"><Brand /></div>
             <div className="divider" />
-            <h1 className="auth-title">Welcome back.</h1><p className="brand-tagline">Your little corner is right where you left it.</p>
+            <h1 className="auth-title">{tr("Welcome back.")}</h1><p className="brand-tagline">{tr("Your little corner is right where you left it.")}</p>
           </div>
-          {error && <p className="error-msg" role="alert">{error}</p>}
+          {error && <p className="error-msg" role="alert">{tr(error)}</p>}
           <div
             className={`field-group ${focused === "email" ? "is-focused" : ""}`}
           >
-            <label className="field-label" htmlFor="login-email">Email address</label>
+            <label className="field-label" htmlFor="login-email">{tr("Email address")}</label>
             <div className="field-input-wrap">
               <input
                 id="login-email" required autoCapitalize="none" spellCheck={false} autoComplete="email" type="email"
@@ -57,7 +59,7 @@ export default function Login() {
           <div
             className={`field-group ${focused === "password" ? "is-focused" : ""}`}
           >
-            <label className="field-label" htmlFor="login-password">Password</label>
+            <label className="field-label" htmlFor="login-password">{tr("Password")}</label>
             <div className="field-input-wrap">
               <input
                 id="login-password" required autoComplete="current-password" type={showPassword ? "text" : "password"}
@@ -69,7 +71,7 @@ export default function Login() {
                 className="field-input"
               />
               <button
-                className="eye-btn" aria-label={showPassword ? "Hide password" : "Show password"}
+                className="eye-btn" aria-label={showPassword ? tr("Hide password") : tr("Show password")}
                 onClick={() => setShowPassword(!showPassword)}
                 type="button"
               >
@@ -89,12 +91,12 @@ export default function Login() {
             <div className="field-line" />
           </div>
           <button className="login-btn" type="submit" disabled={pending}>
-            {pending ? "Signing in…" : "Sign in"}
+            {pending ? tr("Signing in…") : tr("Sign in")}
           </button>
           <div className="footer-links">
-            <Link to="/forgot">Forgot password?</Link>
+            <Link to="/forgot">{tr("Forgot password?")}</Link>
             <span className="footer-sep">·</span>
-            <Link to="/signup">Create account</Link>
+            <Link to="/signup">{tr("Create account")}</Link>
           </div>
         </form>
       </div>

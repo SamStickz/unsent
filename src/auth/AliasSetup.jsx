@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import { aliasMetadata } from "../lib/aliasPolicy";
 import { setMockIdentity } from "../lib/mockFeed";
 import { useEffect, useState } from "react";
@@ -7,6 +8,7 @@ import { loadAccountAlias } from "../lib/accountAlias";
 import VoidNamePicker from "../components/VoidNamePicker";
 
 export default function AliasSetup() {
+  const tr = useTranslate();
   const [user, setUser] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -44,6 +46,6 @@ export default function AliasSetup() {
     } catch { setError("That alias couldn’t be saved. Try another name or try again."); }
     finally { setPending(false); }
   };
-  if (!user) return <div className="alias-guard-error">{error ? <><p role="alert">{error}</p><button className="primary-button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Try again</button></> : <p role="status">Getting your names ready…</p>}</div>;
-  return <VoidNamePicker onDone={save} pending={pending} error={error} />;
+  if (!user) return <div className="alias-guard-error">{error ? <><p role="alert">{tr(error)}</p><button className="primary-button" onClick={() => { setError(""); setAttempt(value => value + 1); }}>{tr("Try again")}</button></> : <p role="status">{tr("Getting your names ready…")}</p>}</div>;
+  return <VoidNamePicker onDone={save} pending={pending} error={tr(error)} />;
 }

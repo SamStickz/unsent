@@ -7,7 +7,6 @@
     <script>
       try { document.documentElement.dataset.theme = localStorage.getItem("unsent_theme") === "dark" ? "dark" : "light"; } catch { document.documentElement.dataset.theme = "light"; }
     </script>
-    <script>try { const size = Number(localStorage.getItem("unsent_text_size")); if ([100,125,150,200].includes(size)) document.documentElement.dataset.textSize = String(size); } catch { /* Default browser text size remains available. */ }</script>
     <title>unsent</title>
     <meta name="description" content="A quiet place for the messages you'll never send." />
 

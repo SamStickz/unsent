@@ -1,4 +1,3 @@
-import TextSizeProvider from "./lib/TextSizeProvider";
 import { initializeNative, isNative } from "./lib/native";
 import React from "react";
 import ReactDOM from "react-dom/client";
@@ -16,9 +15,9 @@ if (import.meta.hot) import.meta.hot.dispose(() => { nativeCleanup.then(cleanup 
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <ThemeProvider><TextSizeProvider><LangProvider>
+    <ThemeProvider><LangProvider>
       <RouterProvider router={router} />
       {!isNative && <InstallPrompt />}
-    </LangProvider></TextSizeProvider></ThemeProvider>
+    </LangProvider></ThemeProvider>
   </React.StrictMode>,
 );

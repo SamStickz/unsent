@@ -1,3 +1,4 @@
+import { useTranslate } from "../lib/LangContext";
 import { setPostPreferenceOwner } from "../lib/postPreferences";
 import { setDraftOwner } from "../lib/drafts";
 import RequireAlias from "./RequireAlias";
@@ -6,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 
 export default function RequireAuth({ children, requireAlias = true }) {
+  const tr = useTranslate();
   const [auth, setAuth] = useState({ loading: true, user: null });
   const location = useLocation();
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function RequireAuth({ children, requireAlias = true }) {
         }
       `}</style>
         <div className="auth-loading">
-          <span className="auth-loading-text">a moment…</span>
+          <span className="auth-loading-text">{tr("a moment…")}</span>
         </div>
       </>
     );

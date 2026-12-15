@@ -15,4 +15,3 @@
 .space-coming-later { display:block; margin-top:25px; color:var(--accent); font-size:.8125rem; font-weight:600; }
 .spaces-footnote { color:var(--muted); font-size:.875rem; line-height:1.8; margin:26px 0 15px; }
 @media(max-width:1000px) { .spaces-grid { grid-template-columns:minmax(0,1fr); }.spaces-page h1 { font-size:2rem; } }
-html[data-text-size="150"] .spaces-grid,html[data-text-size="200"] .spaces-grid { grid-template-columns:minmax(0,1fr); }
